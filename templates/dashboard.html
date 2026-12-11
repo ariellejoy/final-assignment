@@ -1,0 +1,661 @@
+<!-- this is the Jinja template set up/instructions-->
+{% extends "layout.html" %}
+<!-- this sets layout.html as the parent template for the page-->
+{% block title %}Dashboard{% endblock %}
+<!-- enters the Dashboard title into the appropriate section in the parent template-->
+
+{% block content %} <!-- start of the content section-->
+<!-- Error/Success Alerts -->
+<!-- this container uses a unique identifier to find and manipulate an element
+Tailwind classes that control how the alert looks-
+- hidden: hides the alert initially 
+- bg: gives background 
+- border: adds border
+- border-red: adds red border
+- text: adds attribute to text 
+- px: horizontal padding
+- py: vertical padding
+- rounded-md: rounded corners
+- mb: bottom margin 
+- transition: animates CSS property changes 
+- duration: makes transition last x milliseconds
+-->
+<div 
+  id="errorAlert" 
+  class="hidden bg-red-100 border border-red-500 text-red-800 
+         px-4 py-3 rounded-md mb-4 transition-all duration-300"
+>
+  <div class="flex items-center"> <!-- flexbox container, ensures icon/text sit next to each other and align properly-->
+    <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20"> <!-- svg icon, can be resived without losing quality-->
+      <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
+    </svg>
+    <span id="errorMessage" class="block sm:inline"></span> <!-- placeholder message. where the error message will go based on the error-->
+    <!-- displays element as a block, inline on small/larger screens-->
+  </div>
+</div>
+<!-- hidden is important. the error message is initially invisible-->
+<!-- class is removed by JS when an error occurs-->
+
+<!-- this section mimics the error alert set up for the success alerts-->
+<!-- same set up, just uses green styling-->
+<div 
+  id="successAlert" 
+  class="hidden bg-green-100 border border-green-500 text-green-800 
+         px-4 py-3 rounded-md mb-4 transition-all duration-300"
+> 
+  <div class="flex items-center">
+    <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+      <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+    </svg>
+    <span id="successMessage" class="block sm:inline"></span> 
+  </div>
+</div>
+<!-- success alert is used for things like:
+- calculation completed successfully 
+- calculation deleted successfully 
+ -->
+
+<!-- two different alerts are used to visually distinguish between something going wrong and something working correctly-->
+
+<!-- New Calculation Card -->
+<!-- major interactive section of the dashboard-->
+<!-- creates the white card/block that contains the calculator form-->
+<!-- hover: the CSS property only applies when the user hovers over the element-->
+<div 
+  class="bg-white shadow-lg rounded-lg mb-6 p-6 
+         transition-all duration-300 hover:shadow-xl border border-gray-100"
+>
+  <h2 class="text-xl font-bold mb-4 text-gray-800 flex items-center"> <!-- card heading-->
+    <svg class="w-5 h-5 mr-2 text-blue-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"> <!-- svg attributes-->
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+      <!-- path contains drawing instructions-->
+    </svg>
+    New Calculation
+  </h2>
+  <form id="calculationForm" class="space-y-5"> <!-- the form itself that users interact with to submit a calculation-->
+    <!-- the id allows JS to identify the specific form. JS will intercept the submission and send data to API using fetch()-->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5"> <!-- responsive grid-->
+      <!-- Type -->
+      <div>
+        <label for="calcType" class="block text-sm font-medium text-gray-700 mb-1">Operation Type</label> <!-- label displayed above the accordion, for= connects the label to the input element with the id-->
+        <!-- creating dropdown menu-->
+        <!-- id: gives JS access to the dropdown 
+         name: defines field name
+         block w: defines width 
+         rounded-md: rounded corners
+         border: set border color
+         shadow: adds shadow
+         focus: changes border color/adds focus ring (depends on attributes)
+         py: vertical padding
+        -->
+        <select 
+          id="calcType" 
+          name="type" 
+          class="block w-full rounded-md border-gray-300 shadow-sm 
+                 focus:border-blue-500 focus:ring-blue-500 py-2"
+        >
+        <!-- inside the dropdown-->
+        <!-- value: sent to JS/backend
+        text between tags is what the user sees 
+        -->
+          <option value="addition">Addition</option>
+          <option value="subtraction">Subtraction</option>
+          <option value="multiplication">Multiplication</option>
+          <option value="division">Division</option>
+        </select> <!-- distinction is important because the user sees a nicely formated label, but the app has a consistent value to work with-->
+      </div>
+      <!-- Inputs -->
+      <div>
+        <label for="calcInputs" class="block text-sm font-medium text-gray-700 mb-1">
+          Numbers (comma-separated)
+        </label> <!-- creates label for numbers input-->
+        <!-- creates the text input field
+        type: allows users to enter text
+        id: allows JS to retreive the field
+        name: ids field by name
+        placeholder: displays example text before the user enters anything 
+        -->
+        <input 
+          type="text" 
+          id="calcInputs" 
+          name="inputs" 
+          placeholder="e.g. 5, 10, 15"
+          class="block w-full rounded-md border-gray-300 shadow-sm 
+                 focus:border-blue-500 focus:ring-blue-500 py-2"
+        /> <!-- text field bc numbers need to be separated by commas (split into individual numbers by JS)-->
+      </div>
+    </div>
+    <div class="pt-2">
+      <button 
+        type="submit" 
+        class="bg-blue-700 text-white px-6 py-2 
+              rounded-md hover:bg-blue-800 transition-colors duration-200
+              focus:outline-none focus:ring-2 focus:ring-offset-2 
+              focus:ring-blue-500 font-medium flex items-center"
+      > <!-- calculate button-->
+      <!-- submit = most important attribute - tells browser that clicking should submit the form-->
+      <!-- because the button belongs to calculationForm, submitting it triggers the form's JS submit event handler-->
+        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+        </svg> <!-- draws calculator icon-->
+        Calculate
+      </button> <!-- Calculate = visible button text-->
+    </div>
+  </form>
+</div>
+
+<!-- Calculations History Card -->
+<div 
+  class="bg-white shadow-lg rounded-lg p-6 transition-all duration-300
+         hover:shadow-xl border border-gray-100"
+> <!-- creates another white card with similar styling to the New Calculation Card-->
+  <h2 class="text-xl font-bold mb-4 text-gray-800 flex items-center"> <!-- section heading-->
+    <svg class="w-5 h-5 mr-2 text-blue-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+    </svg>
+    Calculation History
+  </h2>
+  <div class="overflow-x-auto rounded-lg border border-gray-200"> <!-- table container-->
+    <!-- overflow = if the table is too wide for screen, the user can scroll horizontally instead of having the layout break-->
+    <table class="min-w-full table-auto"> <!-- table itself-->
+      <thead class="bg-gray-50"> <!-- table headings-->
+        <tr> <!-- defines table row-->
+        <!-- cols are: Type, Inputs, Result, Date, Actions-->
+        <!-- same styling is applied to all 5 headings-->
+          <th 
+            class="px-6 py-3 text-left text-xs font-semibold 
+                   text-gray-700 uppercase tracking-wider"
+          >
+            Type
+          </th>
+          <th 
+            class="px-6 py-3 text-left text-xs font-semibold 
+                   text-gray-700 uppercase tracking-wider"
+          >
+            Inputs
+          </th>
+          <th 
+            class="px-6 py-3 text-left text-xs font-semibold 
+                   text-gray-700 uppercase tracking-wider"
+          >
+            Result
+          </th>
+          <th 
+            class="px-6 py-3 text-left text-xs font-semibold 
+                   text-gray-700 uppercase tracking-wider"
+          >
+            Date
+          </th>
+          <th 
+            class="px-6 py-3 text-left text-xs font-semibold 
+                   text-gray-700 uppercase tracking-wider"
+          >
+            Actions
+          </th>
+        </tr>
+      </thead>
+      <!-- table body (aka contains the calculation records)-->
+      <tbody
+        id="calculationsTable" 
+        class="bg-white divide-y divide-gray-200"
+      > <!-- important because the id allows JS to access the body and insert calcs dynamically-->
+        <!-- Loading state placeholder -->
+        <!-- creates the initial loading row-->
+        <tr id="loadingRow">
+          <td colspan="5" class="px-6 py-10 text-center text-gray-500">
+            <div class="flex justify-center items-center">
+              <svg class="animate-spin h-5 w-5 mr-3 text-blue-700" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              <!-- text tells the user that the app is retrieving their calculation history-->
+              Loading calculations...
+            </div>
+          </td>
+        </tr>
+        <!-- Dynamically injected rows via JS -->
+        <!-- IMPORTANT: HTML provides an empty table structure, JS fills it with the info received from the backend-->
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %} <!-- closes content block-->
+
+<!-- beginning of script blocks-->
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() { // JS initialization, waiting for page to load
+  // Check if user is logged in
+  // checks whether the user has an authentication stored in their brwoser
+  const token = localStorage.getItem('access_token'); // token is received when the dashboard loads
+  if (!token) { // checks if token is missing or empty
+    window.location.href = '/login'; // if no token, user is redirected to login page
+    return; // stops executing the rest of the function
+  }
+
+  // Display welcome message in layout nav
+  // displays username in nav bar
+  const username = localStorage.getItem('username') || "User"; // retrieves from local storage, if nothing stored use "User"
+  const layoutWelcome = document.getElementById('layoutUserWelcome'); // finds the HTML element with the id
+  if (layoutWelcome) layoutWelcome.textContent = `Welcome, ${username}!`; // changes text displayed in the element
+
+  // // Attach logout logic - makes logout button functional
+  // // finds logout button in HTML
+  // // attaches click event listener
+  // // when clicked, displays confirm message
+  // // if user clicks ok, clears local storage
+  // // redirects user to login page
+  // const layoutLogoutBtn = document.getElementById('layoutLogoutBtn');
+  // if (layoutLogoutBtn) {
+  //   layoutLogoutBtn.addEventListener('click', () => {
+  //     if (confirm('Are you sure you want to logout?')) {
+  //       localStorage.clear(); // removes all items from storage, not just the authentication token
+  //       window.location.href = '/login'; // redirects to the login page
+  //     }
+  //   });
+  // } // confirm prevents accidental logouts by asking the user to confirm their decision
+
+  // Alert helper functions - displays the error and success notifs
+  // error function: 
+  // finds the error notification container 
+  // finds the element containing the error
+  // inserts message
+  // removes hidden CSS class to show alert
+  function showError(msg) {
+    const errorAlert = document.getElementById('errorAlert');
+    const errorMessage = document.getElementById('errorMessage');
+    errorMessage.textContent = msg;
+    errorAlert.classList.remove('hidden');
+    
+    // Auto hide after 5 seconds
+    setTimeout(() => {
+      errorAlert.classList.add('opacity-0');
+      setTimeout(() => {
+        errorAlert.classList.add('hidden');
+        errorAlert.classList.remove('opacity-0');
+      }, 300);
+    }, 5000);
+    
+    // Scroll to the error message if not visible
+    // automatically scrolls the page
+    errorAlert.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  
+  // this does the same thing described above, but displays a success notif instead
+  function showSuccess(msg) {
+    const successAlert = document.getElementById('successAlert');
+    const successMessage = document.getElementById('successMessage');
+    successMessage.textContent = msg;
+    successAlert.classList.remove('hidden');
+    
+    // Auto hide after 5 seconds
+    setTimeout(() => {
+      successAlert.classList.add('opacity-0');
+      setTimeout(() => {
+        successAlert.classList.add('hidden');
+        successAlert.classList.remove('opacity-0');
+      }, 300);
+    }, 5000);
+    
+    // Scroll to the success message if not visible
+    successAlert.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  // Load the calculations from the API - IMPORTANT
+  async function loadCalculations() { // defines an async function that retreives the user's saved calculations from the backend
+    try {
+      const tableBody = document.getElementById('calculationsTable');
+      // Show loading indicator
+      // finds the table body where calculations get displayed
+      // finds loading indicator
+      // removes hidden class to display
+      document.getElementById('loadingRow')?.classList.remove('hidden');
+      // ?. = optional chaining, used to prevent an error if the loading element doesn't exist
+
+      // send GET request to API (GET by default)
+      const response = await fetch('/calculations', {
+        headers: { 'Authorization': `Bearer ${token}` } // authorization header contains the user's access token
+      });
+      // asks backend to send calculations saved by the authenticated user
+      // checks whether request was successful or not
+      if (!response.ok) {
+        if (response.status === 401) { // if server returns 401, the users authentication has failed/expired
+          localStorage.clear(); // code clears local stored
+          window.location.href = '/login'; // redirects to login
+          return;
+        }
+        throw new Error('Failed to load calculations'); // otherwise throws error
+      }
+
+      const calculations = await response.json(); // receives calculations, converts JSON into JS object or array
+      tableBody.innerHTML = ''; // removes existing table rows
+      // handling empty calculation list
+      if (calculations.length === 0) { // checks whether the backend returned any calculations
+        const noDataRow = document.createElement('tr'); // if empty, creates an new table row
+        noDataRow.innerHTML = `
+          <td colspan="5" class="px-6 py-10 text-center">
+            <div class="flex flex-col items-center justify-center text-gray-500">
+              <svg class="w-12 h-12 mb-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+              </svg>
+              <p class="text-lg font-medium">No calculations found</p>
+              <p class="text-sm mt-1">Create your first calculation above!</p>
+            </div>
+          </td>
+        `;
+        tableBody.appendChild(noDataRow); // adds the row defined above
+        return; // stops the function from executing
+      }
+      // useful bc the dashboard doesn't appear broken when a new user has no saved calculations
+
+      // displaying existing calculations
+      calculations.forEach(calc => { // loops through every calculation returned by the server
+        const row = document.createElement('tr');
+        row.classList.add('hover:bg-gray-50', 'transition-colors'); // adds CSS classes to give hover effect and smooth transition
+        
+        // Format the date nicely
+        // converts the date received from the backend into JS date object
+        const calcDate = new Date(calc.created_at);
+        const dateOptions = { year: 'numeric', month: 'short', day: 'numeric' }; // defines how date is displayed
+        const formattedDate = calcDate.toLocaleDateString(undefined, dateOptions); // formats date based on browser locale
+        const formattedTime = calcDate.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }); // formats the time
+        
+        // creates new table row and inserts HTML using template literals
+        row.innerHTML = `
+          <td class="px-6 py-4 text-gray-800 whitespace-nowrap">
+            <span class="font-medium capitalize">${calc.type}</span>
+          </td>
+          <td class="px-6 py-4 text-gray-800 whitespace-nowrap">
+            ${calc.inputs.join(', ')}
+          </td>
+          <td class="px-6 py-4 text-gray-800 whitespace-nowrap font-semibold">
+            ${calc.result}
+          </td>
+          <td class="px-6 py-4 text-gray-800 whitespace-nowrap">
+            <div class="text-sm">
+              <div>${formattedDate}</div>
+              <div class="text-gray-500">${formattedTime}</div>
+            </div>
+          </td>
+          <td class="px-6 py-4">
+            <div class="flex space-x-3"> 
+              <a 
+                href="/dashboard/view/${calc.id}" 
+                class="text-blue-700 hover:text-blue-800 font-medium flex items-center"
+              >
+                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                </svg>
+                View
+              </a>
+              <a 
+                href="/dashboard/edit/${calc.id}"
+                class="text-gray-700 hover:text-gray-800 font-medium flex items-center"
+              >
+                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                </svg>
+                Edit
+              </a>
+              <button 
+                class="text-red-600 hover:text-red-800 font-medium delete-calc flex items-center"
+                data-id="${calc.id}"
+              >
+                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                </svg>
+                Delete
+              </button>
+            </div>
+          </td>
+        `;
+        // for each calc, the code also creates three actions: view, edit, delete
+        // view - takes the user to page displaying the details of calc
+        // edit - takes user to page for editing calc
+        // delete - creates delete button 
+        tableBody.appendChild(row); // adds completed row to the dashboard
+      });
+
+      // Attach delete handlers (implementing delete functionality)
+      document.querySelectorAll('.delete-calc').forEach(btn => { // click event listener
+        btn.addEventListener('click', async (e) => {
+          if (!confirm('Are you sure you want to delete this calculation?')) return; // asks user to confirm deletion
+
+          const calcId = e.target.closest('.delete-calc').dataset.id; // find calc id, ids which calc the user wants to delete
+          
+          // Show loading spinner in the button
+          const originalContent = e.target.closest('.delete-calc').innerHTML; // saves original button content
+          e.target.closest('.delete-calc').innerHTML = '<svg class="animate-spin h-4 w-4 mr-1" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Deleting...';
+          // changes the button to display a loading animation and the specified text
+          e.target.closest('.delete-calc').disabled = true; // disables the button to preent multiple clicks
+          // send DELETE request to backend
+          // identifies the calculation that should be deleted
+          // tells server to remove
+          // sends user's authentication token to verify that they are authorized
+          try {
+            const delResp = await fetch(`/calculations/${calcId}`, {
+              method: 'DELETE',
+              headers: { 'Authorization': `Bearer ${token}` }
+            });
+            // checks if the deletion was successful
+            if (!delResp.ok) {
+              if (delResp.status === 401) { // if returns a 401
+                localStorage.clear(); // clears local storage
+                window.location.href = '/login'; // redirects to login page
+                return;
+              }
+              throw new Error('Failed to delete calculation'); // throws error
+            }
+            // if successful, displays a success notification
+            showSuccess('Calculation deleted successfully');
+            // Fade out the row before removing it
+            const row = e.target.closest('tr');
+            row.style.transition = 'opacity 0.5s';
+            row.style.opacity = '0';
+            setTimeout(() => { // after .5s, reloads the calculationt able
+              loadCalculations();
+            }, 500);
+            
+          } catch (err) { // if something goes wrong, this happens to prevent the UI from getting stuck in a loading state
+            // Restore the button
+            e.target.closest('.delete-calc').innerHTML = originalContent;
+            e.target.closest('.delete-calc').disabled = false;
+            
+            showError(err.message || 'Error deleting calculation');
+          }
+          // restores originally button content
+          // enables delete button again
+          // displays error message
+        });
+      });
+    } catch (err) { // displaying an error when calculations cannot load after attempting to retrieve
+      showError(err.message || 'Error loading calculations');
+      
+      // Show error state in the table
+      // instead of leaving the table empty, displays error message
+      const tableBody = document.getElementById('calculationsTable');
+      tableBody.innerHTML = `
+        <tr>
+          <td colspan="5" class="px-6 py-10 text-center">
+            <div class="flex flex-col items-center justify-center text-red-600">
+              <svg class="w-12 h-12 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+              <p class="text-lg font-medium">Failed to load calculations</p>
+              <button id="retryButton" class="mt-3 bg-blue-700 text-white px-4 py-2 rounded">
+                Retry
+              </button>
+            </div>
+          </td>
+        </tr>
+      `;
+      
+      // Add retry button functionality
+      // when user clicks Retry, app atempts to load calculations again
+      document.getElementById('retryButton')?.addEventListener('click', loadCalculations);
+    }
+  }
+
+  // Handle form submission for new calculation
+  document.getElementById('calculationForm').addEventListener('submit', async (e) => {
+    e.preventDefault(); // .preventDefault prevents the browser from performing its normal form submission, JS to handle everything without refreshing
+    
+    const form = e.target;
+    const submitButton = form.querySelector('button[type="submit"]');
+    const originalButtonContent = submitButton.innerHTML;
+    
+    const inputsVal = document.getElementById('calcInputs').value; // retrieve input values
+    const inputs = inputsVal.split(',') // splits at the commas
+      .map(num => parseFloat(num.trim())) // removes extraspaces, converts text into decimals
+      .filter(num => !isNaN(num)); // removes invalid numbers
+
+    // validates inputs - requires at least 2 numbers
+    if (inputs.length < 2) {
+      showError('Please enter at least two valid numbers, separated by commas');
+      
+      // Highlight the input field with an error state
+      const inputField = document.getElementById('calcInputs');
+      inputField.classList.add('border-red-500');
+      inputField.focus();
+      
+      // Remove error highlight after 3 seconds or when user types
+      setTimeout(() => inputField.classList.remove('border-red-500'), 3000);
+      inputField.addEventListener('input', () => inputField.classList.remove('border-red-500'), { once: true });
+      
+      return;
+    }
+
+    // prepares the calc data
+    const newCalc = {
+      type: document.getElementById('calcType').value,
+      inputs
+    }; // create JS object containing the calculation type and input numbers
+
+    // Show loading state in the button
+    submitButton.disabled = true;
+    submitButton.innerHTML = '<svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Calculating...';
+
+    // sending the calculation to the backend
+    try {
+      const response = await fetch('/calculations', {
+        method: 'POST', // tells the server to create a new calculation
+        headers: {
+          'Content-Type': 'application/json', // indicates that the data is JSON
+          'Authorization': `Bearer ${token}` // provides authentication token
+        },
+        body: JSON.stringify(newCalc) // converts JS into JSON
+      }); // BE process calculation and returns response
+      
+      // handling errors
+      // if user's authentication is expired/invalid, clears storage and redirects to login
+      // Handling errors
+      if (!response.ok) {
+
+        // Handle expired or invalid authentication
+        if (response.status === 401) {
+          localStorage.clear();
+          window.location.href = '/login';
+          return;
+        }
+
+        // Retrieve error details from backend
+        const errorData = await response.json();
+
+        let errorMessage = 'Failed to create calculation';
+
+        // Handle standard FastAPI string errors
+        if (typeof errorData.detail === 'string') {
+          errorMessage = errorData.detail;
+        }
+
+       // Handle FastAPI validation errors (422)
+        else if (Array.isArray(errorData.detail)) {
+          errorMessage = errorData.detail
+            .map(err => {
+                const field = err.loc?.slice(1).join('.');
+                return field
+                    ? `${field}: ${err.msg}`
+                    : err.msg;
+            })
+            .join('; ');
+        }
+
+        throw new Error(errorMessage);
+      }
+      
+      // Get the created calculation data
+      const result = await response.json();
+      // if the calc succeeds: 
+      // reads response 
+      // extracts result
+      // displays success notification
+      showSuccess(`Calculation complete: ${result.result}`);
+      form.reset();
+      loadCalculations();
+      // then clears form and reloads table to show
+     
+    
+      // Add a highlight effect to the table to draw attention to the new entry
+      setTimeout(() => {
+        const tableBody = document.getElementById('calculationsTable');
+        if (tableBody.firstChild) {
+          tableBody.firstChild.classList.add('bg-blue-50');
+          setTimeout(() => {
+            tableBody.firstChild.classList.remove('bg-blue-50');
+          }, 2000);
+        }
+      }, 500);
+      
+    } catch (error) {
+      showError(error.message || 'Error creating calculation');
+    } finally { // runs whether the calculation succeeds or fails
+      // Restore button state
+      submitButton.disabled = false;
+      submitButton.innerHTML = originalButtonContent;
+    }
+  });
+
+  // Initial load
+  // retrieves saved calculations and displays in table
+  loadCalculations();
+  
+  // Optional features:
+  
+  // 1. Auto-refresh every 30 seconds
+  // const refreshInterval = setInterval(loadCalculations, 30000);
+  
+  // 2. Add clear form button
+  // adds small x button next to the input field
+  // whenever the user types something: 
+  // if field contains text, clear button appears
+  // if clicked, input is emptied
+  // input field receives focus state again
+  // if field is empty, clear button disappears
+  const calcInputs = document.getElementById('calcInputs');
+  calcInputs.addEventListener('input', function() {
+    if (this.value.trim() !== '') {
+      // Show clear button when there's input
+      if (!this.nextElementSibling || !this.nextElementSibling.classList.contains('clear-button')) {
+        const clearButton = document.createElement('button');
+        clearButton.type = 'button';
+        clearButton.className = 'clear-button absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600';
+        clearButton.innerHTML = '×';
+        clearButton.addEventListener('click', () => {
+          this.value = '';
+          this.focus();
+          clearButton.remove();
+        });
+        
+        // Make sure the input's parent is position relative
+        this.parentElement.style.position = 'relative';
+        this.parentElement.appendChild(clearButton);
+      }
+    } else if (this.nextElementSibling && this.nextElementSibling.classList.contains('clear-button')) {
+      // Remove clear button when input is empty
+      this.nextElementSibling.remove();
+    }
+  });
+});
+</script>
+{% endblock %}
