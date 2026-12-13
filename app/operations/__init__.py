@@ -1,5 +1,4 @@
-
-# app/operations.py
+# app/operations/__init__.py
 
 """
 Module: operations.py
@@ -28,13 +27,16 @@ integrated into APIs to perform arithmetic operations.
 """
 
 from typing import Union
+import math
 
 # Define a type alias for numbers
 Number = Union[int, float]
 
-
+# ------------------------------------------------------------------------------
+# Helper Functions
+# ------------------------------------------------------------------------------
 def _validate_inputs(*numbers: Number) -> None:
-    """Validate that at least two numeric inputs are provided."""
+    """Validate that at least two finite numeric inputs are provided."""
 
     if len(numbers) < 2:
         raise ValueError("At least two numbers are required.")
@@ -43,16 +45,30 @@ def _validate_inputs(*numbers: Number) -> None:
         if isinstance(number, bool) or not isinstance(number, (int, float)):
             raise ValueError("All inputs must be numbers.")
 
+        if isinstance(number, float) and not math.isfinite(number):
+            raise ValueError("All inputs must be finite numbers.")
 
+def _validate_result(result: Number) -> Number:
+    """Ensure a calculation produces a supported finite result."""
+
+    if isinstance(result, complex):
+        raise ValueError("Complex results are not supported.")
+
+    if isinstance(result, float) and not math.isfinite(result):
+        raise ValueError("Calculation produced a non-finite result.")
+
+    return result
+
+# ------------------------------------------------------------------------------
+# Operations
+# ------------------------------------------------------------------------------
 def add(a: Number, b: Number, *numbers: Number) -> Number:
     """Add two or more numbers."""
 
     values = (a, b) + numbers
     _validate_inputs(*values)
 
-    result = sum(values)
-    return result
-
+    return _validate_result(sum(values))
 
 def subtract(a: Number, b: Number, *numbers: Number) -> Number:
     """Subtract multiple numbers sequentially from the first number."""
@@ -65,7 +81,7 @@ def subtract(a: Number, b: Number, *numbers: Number) -> Number:
     for value in values[1:]:
         result -= value
 
-    return result
+    return _validate_result(result)
 
 
 def multiply(a: Number, b: Number, *numbers: Number) -> Number:
@@ -79,7 +95,7 @@ def multiply(a: Number, b: Number, *numbers: Number) -> Number:
     for value in values:
         result *= value
 
-    return result
+    return _validate_result(result)
 
 
 def divide(a: Number, b: Number, *numbers: Number) -> float:
@@ -92,9 +108,14 @@ def divide(a: Number, b: Number, *numbers: Number) -> float:
 
     for value in values[1:]:
         if value == 0:
-            raise ValueError("Cannot divide by zero!")
+            raise ValueError("Cannot divide by zero.")
 
         result /= value
+
+        if not math.isfinite(result):
+            raise ValueError(
+                "Division produced a non-finite result."
+            )
 
     return result
 
@@ -107,36 +128,80 @@ def power(a: Number, b: Number, *numbers: Number) -> Number:
 
     result = a
 
-    for value in values[1:]:
-        result = result ** value
+    try:
+        for value in values[1:]:
+            result = result ** value
 
-        if isinstance(result, complex):
-            raise ValueError("Complex results are not supported.")
+            if isinstance(result, complex):
+                raise ValueError(
+                    "Complex results are not supported."
+                )
+
+            if isinstance(result, float) and not math.isfinite(result):
+                raise ValueError(
+                    "Power calculation produced a non-finite result."
+                )
+
+    except OverflowError as exc:
+        raise ValueError(
+            "Power calculation resulted in an overflow."
+        ) from exc
 
     return result
 
-
 def root(a: Number, b: Number, *numbers: Number) -> float:
-    """Calculate successive roots from left to right."""
+    """
+    Calculate successive roots from left to right.
+
+    Supports negative numbers when the root degree is an
+    odd integer.
+
+    Example:
+        root(256, 2, 2) = sqrt(sqrt(256)) = 4
+        root(-8, 3) = -2
+    """
 
     values = (a, b) + numbers
     _validate_inputs(*values)
 
     result = a
 
-    for value in values[1:]:
-        if result < 0:
+    for degree in values[1:]:
+
+        if degree == 0:
+            raise ValueError("Zero root degree is undefined.")
+
+        if result == 0 and degree < 0:
             raise ValueError(
-                "Cannot calculate root of a negative number!"
+                "Cannot calculate a negative root of zero."
             )
 
-        if value == 0:
-            raise ValueError("Zero root is undefined!")
+        if result < 0:
+            is_integer = (
+                isinstance(degree, int)
+                or degree.is_integer()
+            )
 
-        result = result ** (1 / value)
+            if not is_integer or int(degree) % 2 == 0:
+                raise ValueError(
+                    "Cannot calculate an even or fractional root "
+                    "of a negative number using real numbers."
+                )
+
+        try:
+            if result < 0:
+                result = -((-result) ** (1 / degree))
+            else:
+                result = result ** (1 / degree)
+
+        except OverflowError as exc:
+            raise ValueError(
+                "Root calculation resulted in an overflow."
+            ) from exc
+
+        _validate_result(result)
 
     return result
-
 
 def modulus(a: Number, b: Number, *numbers: Number) -> Number:
     """Calculate successive modulus operations."""
@@ -152,7 +217,7 @@ def modulus(a: Number, b: Number, *numbers: Number) -> Number:
 
         result %= value
 
-    return result
+    return _validate_result(result)
 
 
 def integer_division(a: Number, b: Number, *numbers: Number) -> Number:
@@ -169,7 +234,7 @@ def integer_division(a: Number, b: Number, *numbers: Number) -> Number:
 
         result //= value
 
-    return result
+    return _validate_result(result)
 
 
 def percentage(a: Number, b: Number, *numbers: Number) -> float:
@@ -186,7 +251,7 @@ def percentage(a: Number, b: Number, *numbers: Number) -> float:
 
         result /= value
 
-    return result * 100
+    return _validate_result(result * 100)
 
 def absolute_difference(a: Number, b: Number, *numbers: Number) -> Number:
     """Subtract all inputs sequentially, then return the absolute difference."""

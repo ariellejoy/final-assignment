@@ -24,7 +24,6 @@ Supported calculation types:
 
 from datetime import datetime
 import uuid
-from typing import List
 
 from sqlalchemy import Column, String, DateTime, ForeignKey, JSON, Float
 from sqlalchemy.dialects.postgresql import UUID
@@ -45,6 +44,7 @@ from app.operations import (
     absolute_difference
 )
 
+from typing import List
 
 # Map calculation types to their corresponding arithmetic functions
 
@@ -60,7 +60,6 @@ CALCULATION_OPERATIONS = {
     "percentage": percentage,
     "absolute_difference": absolute_difference,
 }
-
 
 class AbstractCalculation:
     """Abstract base class for calculations"""
@@ -132,7 +131,7 @@ class AbstractCalculation:
             "User",
             back_populates="calculations"
         )
-
+    
     @classmethod
     def create(
         cls,
@@ -142,24 +141,11 @@ class AbstractCalculation:
     ) -> "Calculation":
         """Factory method to create calculations."""
 
-        calculation_classes = {
-            "addition": Addition,
-            "subtraction": Subtraction,
-            "multiplication": Multiplication,
-            "division": Division,
-            "power": Power,
-            "root": Root,
-            "modulus": Modulus,
-            "integer_division": IntegerDivision,
-            "percentage": Percentage,
-            "absolute_difference": AbsoluteDifference,
-        }
-
         if not isinstance(calculation_type, str):
             raise ValueError("Calculation type must be a string.")
 
-        calculation_class = calculation_classes.get(
-            calculation_type.lower()
+        calculation_class = CALCULATION_CLASSES.get(
+            calculation_type.strip().lower()
         )
 
         if calculation_class is None:
@@ -172,11 +158,16 @@ class AbstractCalculation:
             inputs=inputs
         )
 
-    def get_result(self) -> float:
+    def get_result(self) -> int | float:
         """Compute the result using the operations module."""
 
         if not isinstance(self.inputs, list):
             raise ValueError("Inputs must be a list of numbers.")
+
+        if len(self.inputs) < 2:
+            raise ValueError(
+                "At least two numbers are required."
+            )
 
         operation = CALCULATION_OPERATIONS.get(self.type)
 
@@ -185,14 +176,7 @@ class AbstractCalculation:
                 f"Unsupported calculation type: {self.type}"
             )
 
-        if len(self.inputs) < 2:
-            raise ValueError(
-                "At least two numbers are required."
-            )
-
-        result = operation(*self.inputs)
-
-        return result
+        return operation(*self.inputs)
 
     def __repr__(self):
         return (
@@ -288,3 +272,16 @@ class AbsoluteDifference(Calculation):
     __mapper_args__ = {
         "polymorphic_identity": "absolute_difference"
     }
+
+CALCULATION_CLASSES = {
+    "addition": Addition,
+    "subtraction": Subtraction,
+    "multiplication": Multiplication,
+    "division": Division,
+    "power": Power,
+    "root": Root,
+    "modulus": Modulus,
+    "integer_division": IntegerDivision,
+    "percentage": Percentage,
+    "absolute_difference": AbsoluteDifference,
+}
