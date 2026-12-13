@@ -39,7 +39,7 @@ logger = logging.getLogger(__name__)
 fake = Faker()
 Faker.seed(12345)
 
-test_engine = get_engine(database_url=get_settings.DATABASE_URL)
+test_engine = get_engine(database_url=get_settings().DATABASE_URL)
 TestingSessionLocal = get_sessionmaker(engine=test_engine)
 
 # ======================================================================================
