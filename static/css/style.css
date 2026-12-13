@@ -1,21 +1,83 @@
+
+/* GLOBAL STYLING */
 body {
-    font-family: Arial, sans-serif;
+    font-family: 'Nunito', sans-serif;
     margin: 0;
     padding: 0;
+    background-color: #f0fdf4;
+    color: #1f2937;
+    min-height: 100vh;
 }
 
-header, footer {
-    background-color: #f4f4f4;
+/* HEADER */
+header {
+    background-color: #166534 !important;
+    color: #ffffff;
     padding: 1rem;
     text-align: center;
 }
 
+/* NAVIGATION LINKS */
 nav a {
     margin: 0 1rem;
     text-decoration: none;
-    color: #333;
+    color: #ffffff;
+    font-weight: 600;
 }
 
+nav a:hover {
+    color: #bbf7d0;
+}
+
+/* MAIN CONTENT */
 main {
     padding: 2rem;
+}
+
+/* FOOTER */
+footer {
+    background-color: #14532d !important;
+    color: #ffffff;
+    padding: 1.5rem;
+    text-align: center;
+    margin-top: auto;
+}
+
+/* FOOTER LINKS */
+footer a {
+    color: #e5e7eb;
+    text-decoration: none;
+}
+
+footer a:hover {
+    color: #ffffff;
+}
+
+/* HEADINGS */
+h1, h2, h3, h4, h5, h6 {
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+}
+
+/* BUTTONS */
+button, input, select, textarea {
+    font-family: 'Nunito', sans-serif;
+}
+
+/* ACCESSIBILITY */
+a:focus-visible,
+button:focus-visible {
+    outline: 3px solid #15803d;
+    outline-offset: 3px;
+}
+
+/* MOBILE RESPONSIVENESS */
+@media (max-width: 640px) {
+    main {
+        padding: 1rem;
+    }
+
+    nav a {
+        margin: 0 0.5rem;
+    }
 }

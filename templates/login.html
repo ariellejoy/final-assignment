@@ -1,118 +1,178 @@
-<!-- creates login page for the web app-->
-<!-- allows users to: 
-enter username and password
-authenticate with server
-save tokens
-redirect to dashboard 
--->
+<!-- Login Page -->
+{% extends "layout.html" %}
 
-{% extends "layout.html" %} <!-- parent template-->
+{% block title %}Login{% endblock %}
 
-{% block title %}Login{% endblock %} <!-- adds Login title to tpage-->
+{% block content %}
 
-{% block content %} <!-- start of content block-->
-<div class="min-h-screen flex flex-col justify-center py-8 sm:py-12 bg-gray-100"> <!-- creates the main login content container-->
+<div class="min-h-screen flex flex-col justify-center py-8 sm:py-12 bg-green-50">
+
+  <!-- Login Heading -->
   <div class="sm:mx-auto sm:w-full sm:max-w-md">
-    <h2 class="text-center text-3xl font-bold tracking-tight text-gray-800">
+
+    <h2 class="text-center text-3xl font-extrabold tracking-tight text-gray-900">
       Welcome Back
-    </h2> <!-- heading with welcome message-->
-    <p class="mt-2 text-center text-sm text-gray-600">
+    </h2>
+
+    <p class="mt-2 text-center text-sm text-gray-700">
       Sign in to access your account
-    </p> <!-- visual login user interface -->
+    </p>
+
   </div>
 
-  <!-- 2 alert containers-->
+  <!-- Login Form Container -->
   <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-    <div class="bg-white py-8 px-6 shadow rounded-lg sm:px-10">
-      <!-- Alert for errors -->
-      <!-- displayed when something goes wrong--> 
-      <div id="errorAlert" class="hidden bg-red-100 border border-red-500 text-red-800 px-4 py-3 rounded-md mb-4" role="alert">
+
+    <div class="bg-white py-8 px-6 shadow-lg rounded-lg sm:px-10 border border-green-100">
+
+      <!-- Error Alert -->
+      <div id="errorAlert"
+           class="hidden bg-red-50 border border-red-500 text-red-900 px-4 py-3 rounded-md mb-4"
+           role="alert">
+
         <div class="flex items-center">
-          <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
-            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
+          <svg class="w-5 h-5 mr-2"
+               fill="currentColor"
+               viewBox="0 0 20 20"
+               aria-hidden="true">
+            <path fill-rule="evenodd"
+                  d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
+                  clip-rule="evenodd">
+            </path>
           </svg>
+
           <span id="errorMessage" class="block sm:inline"></span>
         </div>
       </div>
 
-      <!-- Alert for success -->
-      <!-- displays after successful authentication--> 
-      <div id="successAlert" class="hidden bg-green-100 border border-green-500 text-green-800 px-4 py-3 rounded-md mb-4" role="alert">
+      <!-- Success Alert -->
+      <div id="successAlert"
+           class="hidden bg-green-50 border border-green-600 text-green-900 px-4 py-3 rounded-md mb-4"
+           role="alert">
+
         <div class="flex items-center">
-          <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
-            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+          <svg class="w-5 h-5 mr-2"
+               fill="currentColor"
+               viewBox="0 0 20 20"
+               aria-hidden="true">
+            <path fill-rule="evenodd"
+                  d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+                  clip-rule="evenodd">
+            </path>
           </svg>
+
           <span id="successMessage" class="block sm:inline"></span>
         </div>
       </div>
-      <!-- both are hidden by default, JS makes them visible as needed-->
 
-      <!-- defines the actual form-->
+      <!-- Login Form -->
       <form id="loginForm" class="space-y-6">
+
+        <!-- Username -->
         <div>
-          <label for="username" class="block text-sm font-medium text-gray-700">Username</label>
+          <label for="username"
+                 class="block text-sm font-semibold text-gray-800">
+            Username
+          </label>
+
           <div class="mt-1">
-            <!-- allows user to enter their username-->
-            <input type="text" id="username" name="username" required
-                   class="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+            <input
+              type="text"
+              id="username"
+              name="username"
+              required
+              autocomplete="username"
+              class="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-green-700 focus:border-green-700 sm:text-sm">
           </div>
         </div>
+
+        <!-- Password -->
         <div>
-          <label for="password" class="block text-sm font-medium text-gray-700">
+          <label for="password"
+                 class="block text-sm font-semibold text-gray-800">
             Password
           </label>
+
           <div class="mt-1">
-            <!-- allows user to enter their password-->
-            <input type="password" id="password" name="password" required
-                   class="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
-          </div> <!-- password is visually hidden while being typed-->
+            <input
+              type="password"
+              id="password"
+              name="password"
+              required
+              autocomplete="current-password"
+              class="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-green-700 focus:border-green-700 sm:text-sm">
+          </div>
         </div>
 
-        <!-- remember me checkbox-->
-        <!-- allows the app to remember username for future visits, but does not include password--> 
+        <!-- Remember Me and Forgot Password -->
         <div class="flex items-center justify-between">
+
           <div class="flex items-center">
-            <input id="remember" name="remember" type="checkbox" 
-                   class="h-4 w-4 text-blue-700 focus:ring-blue-500 border-gray-300 rounded">
-            <label for="remember" class="ml-2 block text-sm text-gray-900">
+            <input
+              id="remember"
+              name="remember"
+              type="checkbox"
+              class="h-4 w-4 text-green-700 focus:ring-green-700 border-gray-300 rounded">
+
+            <label for="remember"
+                   class="ml-2 block text-sm text-gray-800">
               Remember me
             </label>
           </div>
 
           <div class="text-sm">
-            <a href="#" class="font-medium text-blue-700 hover:text-blue-800">
+            <a href="#"
+               class="font-semibold text-green-800 hover:text-green-700 underline">
               Forgot password?
             </a>
           </div>
+
         </div>
 
+        <!-- Sign In Button -->
         <div>
-          <button type="submit" 
-                  class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200">
+          <button
+            type="submit"
+            class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-semibold text-white bg-green-800 hover:bg-green-900 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-700 transition-colors duration-200">
+
             Sign in
+
           </button>
         </div>
+
       </form>
 
+      <!-- Register Section -->
       <div class="mt-6">
+
         <div class="relative">
+
           <div class="absolute inset-0 flex items-center">
             <div class="w-full border-t border-gray-300"></div>
           </div>
+
           <div class="relative flex justify-center text-sm">
-            <span class="px-2 bg-white text-gray-500">
+            <span class="px-2 bg-white text-gray-700">
               Don't have an account?
             </span>
           </div>
+
         </div>
 
+        <!-- Register Link -->
         <div class="mt-6">
-          <a href="/register" 
-             class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-blue-700 bg-gray-50 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200">
+
+          <a href="/register"
+             class="w-full flex justify-center py-2 px-4 border border-green-800 rounded-md shadow-sm text-sm font-semibold text-green-900 bg-green-50 hover:bg-green-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-700 transition-colors duration-200">
+
             Register now
+
           </a>
+
         </div>
+
       </div>
+
     </div>
   </div>
 </div>
