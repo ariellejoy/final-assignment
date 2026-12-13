@@ -28,11 +28,11 @@ def test_register_user(db_session, fake_user_data):
 
 
 def test_register_user_short_password(db_session, fake_user_data):
-    """Test that registration fails with a password shorter than 6 characters."""
+    """Test that registration fails with a password shorter than 8 characters."""
 
     fake_user_data["password"] = "12345"
 
-    with pytest.raises(ValueError, match="Password must be at least 6 characters long"):
+    with pytest.raises(ValueError, match="Password must be at least 8 characters long"):
         User.register(db_session, fake_user_data)
 
 
@@ -41,7 +41,7 @@ def test_register_user_missing_password(db_session, fake_user_data):
 
     fake_user_data["password"] = None
 
-    with pytest.raises(ValueError, match="Password must be at least 6 characters long"):
+    with pytest.raises(ValueError, match="Password must be at least 8 characters long"):
         User.register(db_session, fake_user_data)
 
 

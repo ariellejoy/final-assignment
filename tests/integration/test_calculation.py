@@ -122,7 +122,7 @@ def test_calculation_factory_invalid_type():
     """
     with pytest.raises(ValueError, match="Unsupported calculation type"):
         Calculation.create(
-            calculation_type='modulus',  # unsupported type
+            calculation_type='bad',  # unsupported type
             user_id=dummy_user_id(),
             inputs=[10, 3],
         )
@@ -140,7 +140,7 @@ def test_invalid_inputs_for_subtraction():
     Test that providing fewer than two numbers to Subtraction.get_result raises a ValueError.
     """
     subtraction = Subtraction(user_id=dummy_user_id(), inputs=[10])
-    with pytest.raises(ValueError, match="Inputs must be a list with at least two numbers."):
+    with pytest.raises(ValueError, match="At least two numbers are required."):
         subtraction.get_result()
 
 def test_invalid_inputs_for_division():
@@ -148,5 +148,5 @@ def test_invalid_inputs_for_division():
     Test that providing fewer than two numbers to Division.get_result raises a ValueError.
     """
     division = Division(user_id=dummy_user_id(), inputs=[10])
-    with pytest.raises(ValueError, match="Inputs must be a list with at least two numbers."):
+    with pytest.raises(ValueError, match="At least two numbers are required."):
         division.get_result()

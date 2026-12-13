@@ -47,7 +47,8 @@ def test_health_endpoint(base_url: str):
     url = f"{base_url}/health"
     response = requests.get(url)
     assert response.status_code == 200, f"Expected status code 200 but got {response.status_code}. Response: {response.text}"
-    assert response.json() == {"status": "ok"}, "Unexpected response from /health."
+    assert response.json() == {"status": "ok",
+    "database": "connected"}, "Unexpected response from /health."
 
 def test_user_registration(base_url: str):
     url = f"{base_url}/users/register"

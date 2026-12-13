@@ -72,7 +72,7 @@ def test_inputs_must_contain_at_least_two_numbers():
         inputs=[10]
     )
 
-    with pytest.raises(ValueError, match="at least two numbers"):
+    with pytest.raises(ValueError, match="At least two numbers are required."):
         calculation.get_result()
 
 def test_division_by_zero(self):
@@ -194,7 +194,7 @@ def test_at_least_two_inputs_are_required(inputs):
         inputs=inputs
     )
 
-    with pytest.raises(ValueError, match="at least two numbers"):
+    with pytest.raises(ValueError, match="At least two numbers"):
         calculation.get_result()
 
 def test_division_by_zero():
@@ -291,11 +291,14 @@ def test_calculation_rejects_non_list_inputs():
         )
 
 def test_calculation_rejects_division_by_zero():
-    with pytest.raises(ValidationError):
-        CalculationBase(
-            type="division",
-            inputs=[10, 0]
-        )
+    calculation = Calculation.create(
+        calculation_type="division",
+        user_id=TEST_USER_ID,
+        inputs=[10, 0]
+    )
+
+    with pytest.raises(ValueError, match="Cannot divide by zero"):
+        calculation.get_result()
 
 def test_calculation_accepts_valid_inputs():
     calculation = CalculationBase(

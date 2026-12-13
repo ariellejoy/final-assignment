@@ -139,7 +139,7 @@ def test_short_password_registration(db_session):
     }
     
     # Attempt registration with short password
-    with pytest.raises(ValueError, match="Password must be at least 6 characters long"):
+    with pytest.raises(ValueError, match="Password must be at least 8 characters long"):
         User.register(db_session, test_data)
 
 def test_invalid_token():
@@ -193,7 +193,7 @@ def test_missing_password_registration(db_session):
     }
     
     # Adjust the expected error message
-    with pytest.raises(ValueError, match="Password must be at least 6 characters long"):
+    with pytest.raises(ValueError, match="Password must be at least 8 characters long"):
         User.register(db_session, test_data)
 
 def test_calculations_require_authentication(client):

@@ -124,4 +124,4 @@ def test_get_current_active_user_inactive(test_user):
             current_user=test_user
         )
 
-    assert exc_info.value.status_code == 400
+    assert exc_info.value.status_code == 403

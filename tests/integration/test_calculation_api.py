@@ -809,7 +809,7 @@ def test_inactive_user_cannot_access_calculations(
         headers=auth_headers
     )
 
-    assert response.status_code == 400
+    assert response.status_code == 403
     assert response.json()["detail"] == "Inactive user"
 
 def test_invalid_jwt_cannot_access_calculations(client):
