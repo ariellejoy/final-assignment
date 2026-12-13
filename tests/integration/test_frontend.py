@@ -42,7 +42,7 @@ def test_homepage_displays_how_it_works(page, base_url):
     page.goto(base_url)
 
     assert page.get_by_role(
-        "heading", name="How It Works"
+        "heading", name="How to Use the Calculator"
     ).is_visible()
 
     assert page.get_by_role(
