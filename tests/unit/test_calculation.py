@@ -3,6 +3,7 @@ import pytest
 import uuid
 from uuid import uuid4
 from pydantic import ValidationError
+from unittest.mock import patch
 
 from app.models.calculation import Calculation, Addition, Subtraction, Multiplication, Division
 
@@ -385,3 +386,468 @@ def test_factory_rejects_unsupported_operation():
             user_id=uuid4(),
             inputs=[2, 3]
         )
+
+# ------------------------------------------------------------------------------
+# Power Tests
+# ------------------------------------------------------------------------------
+
+def test_create_power():
+    calculation = Calculation.create(
+        calculation_type="power",
+        user_id=TEST_USER_ID,
+        inputs=[2, 3]
+    )
+
+    assert calculation.get_result() == 8
+
+
+def test_multiple_number_power():
+    calculation = Calculation.create(
+        calculation_type="power",
+        user_id=TEST_USER_ID,
+        inputs=[2, 3, 2]
+    )
+
+    assert calculation.get_result() == 64
+
+
+def test_power_with_negative_exponent():
+    calculation = Calculation.create(
+        calculation_type="power",
+        user_id=TEST_USER_ID,
+        inputs=[2, -2]
+    )
+
+    assert calculation.get_result() == 0.25
+
+
+def test_power_rejects_complex_result():
+    calculation = Calculation.create(
+        calculation_type="power",
+        user_id=TEST_USER_ID,
+        inputs=[-2, 0.5]
+    )
+
+    with pytest.raises(ValueError, match="Complex results are not supported"):
+        calculation.get_result()
+
+def test_power_overflow():
+    from app.operations import power
+
+    with pytest.raises(
+        ValueError,
+        match="Power calculation resulted in an overflow."
+    ):
+        power(10.0, 10000.0)
+
+# ------------------------------------------------------------------------------
+# Root Tests
+# ------------------------------------------------------------------------------
+
+def test_create_root():
+    calculation = Calculation.create(
+        calculation_type="root",
+        user_id=TEST_USER_ID,
+        inputs=[256, 2]
+    )
+
+    assert calculation.get_result() == 16
+
+
+def test_multiple_number_root():
+    calculation = Calculation.create(
+        calculation_type="root",
+        user_id=TEST_USER_ID,
+        inputs=[256, 2, 2]
+    )
+
+    assert calculation.get_result() == 4
+
+
+def test_root_of_negative_number():
+    calculation = Calculation.create(
+        calculation_type="root",
+        user_id=TEST_USER_ID,
+        inputs=[-8, 3]
+    )
+
+    assert calculation.get_result() == pytest.approx(-2)
+
+
+def test_root_with_zero_degree():
+    calculation = Calculation.create(
+        calculation_type="root",
+        user_id=TEST_USER_ID,
+        inputs=[16, 0]
+    )
+
+    with pytest.raises(ValueError, match="Zero root degree is undefined"):
+        calculation.get_result()
+
+
+def test_even_root_of_negative_number():
+    calculation = Calculation.create(
+        calculation_type="root",
+        user_id=TEST_USER_ID,
+        inputs=[-16, 2]
+    )
+
+    with pytest.raises(ValueError, match="even or fractional root"):
+        calculation.get_result()
+
+
+def test_fractional_root_of_negative_number():
+    calculation = Calculation.create(
+        calculation_type="root",
+        user_id=TEST_USER_ID,
+        inputs=[-16, 2.5]
+    )
+
+    with pytest.raises(ValueError, match="even or fractional root"):
+        calculation.get_result()
+
+
+def test_negative_root_of_zero():
+    calculation = Calculation.create(
+        calculation_type="root",
+        user_id=TEST_USER_ID,
+        inputs=[0, -2]
+    )
+
+    with pytest.raises(ValueError, match="negative root of zero"):
+        calculation.get_result()
+
+
+# ------------------------------------------------------------------------------
+# Modulus Tests
+# ------------------------------------------------------------------------------
+
+def test_create_modulus():
+    calculation = Calculation.create(
+        calculation_type="modulus",
+        user_id=TEST_USER_ID,
+        inputs=[10, 3]
+    )
+
+    assert calculation.get_result() == 1
+
+
+def test_multiple_number_modulus():
+    calculation = Calculation.create(
+        calculation_type="modulus",
+        user_id=TEST_USER_ID,
+        inputs=[20, 6, 3]
+    )
+
+    assert calculation.get_result() == 2
+
+
+def test_modulus_by_zero():
+    calculation = Calculation.create(
+        calculation_type="modulus",
+        user_id=TEST_USER_ID,
+        inputs=[10, 0]
+    )
+
+    with pytest.raises(ValueError, match="Cannot divide by zero"):
+        calculation.get_result()
+
+
+def test_modulus_by_zero_in_multiple_inputs():
+    calculation = Calculation.create(
+        calculation_type="modulus",
+        user_id=TEST_USER_ID,
+        inputs=[100, 5, 0]
+    )
+
+    with pytest.raises(ValueError, match="Cannot divide by zero"):
+        calculation.get_result()
+
+
+def test_modulus_with_negative_numbers():
+    calculation = Calculation.create(
+        calculation_type="modulus",
+        user_id=TEST_USER_ID,
+        inputs=[-10, 3]
+    )
+
+    assert calculation.get_result() == 2
+
+
+# ------------------------------------------------------------------------------
+# Integer Division Tests
+# ------------------------------------------------------------------------------
+
+def test_create_integer_division():
+    calculation = Calculation.create(
+        calculation_type="integer_division",
+        user_id=TEST_USER_ID,
+        inputs=[10, 3]
+    )
+
+    assert calculation.get_result() == 3
+
+
+def test_multiple_number_integer_division():
+    calculation = Calculation.create(
+        calculation_type="integer_division",
+        user_id=TEST_USER_ID,
+        inputs=[100, 5, 2]
+    )
+
+    assert calculation.get_result() == 10
+
+
+def test_integer_division_by_zero():
+    calculation = Calculation.create(
+        calculation_type="integer_division",
+        user_id=TEST_USER_ID,
+        inputs=[10, 0]
+    )
+
+    with pytest.raises(ValueError, match="Cannot divide by zero"):
+        calculation.get_result()
+
+
+def test_integer_division_by_zero_in_multiple_inputs():
+    calculation = Calculation.create(
+        calculation_type="integer_division",
+        user_id=TEST_USER_ID,
+        inputs=[100, 5, 0]
+    )
+
+    with pytest.raises(ValueError, match="Cannot divide by zero"):
+        calculation.get_result()
+
+
+def test_integer_division_with_negative_numbers():
+    calculation = Calculation.create(
+        calculation_type="integer_division",
+        user_id=TEST_USER_ID,
+        inputs=[-10, 3]
+    )
+
+    assert calculation.get_result() == -4
+
+
+# ------------------------------------------------------------------------------
+# Percentage Tests
+# ------------------------------------------------------------------------------
+
+def test_create_percentage():
+    calculation = Calculation.create(
+        calculation_type="percentage",
+        user_id=TEST_USER_ID,
+        inputs=[50, 200]
+    )
+
+    assert calculation.get_result() == 25
+
+
+def test_multiple_number_percentage():
+    calculation = Calculation.create(
+        calculation_type="percentage",
+        user_id=TEST_USER_ID,
+        inputs=[50, 200, 2]
+    )
+
+    assert calculation.get_result() == 12.5
+
+
+def test_percentage_by_zero():
+    calculation = Calculation.create(
+        calculation_type="percentage",
+        user_id=TEST_USER_ID,
+        inputs=[50, 0]
+    )
+
+    with pytest.raises(ValueError, match="Whole value cannot be zero"):
+        calculation.get_result()
+
+
+def test_percentage_by_zero_in_multiple_inputs():
+    calculation = Calculation.create(
+        calculation_type="percentage",
+        user_id=TEST_USER_ID,
+        inputs=[100, 2, 0]
+    )
+
+    with pytest.raises(ValueError, match="Whole value cannot be zero"):
+        calculation.get_result()
+
+
+def test_percentage_with_decimal_numbers():
+    calculation = Calculation.create(
+        calculation_type="percentage",
+        user_id=TEST_USER_ID,
+        inputs=[10.5, 20]
+    )
+
+    assert calculation.get_result() == 52.5
+
+
+# ------------------------------------------------------------------------------
+# Absolute Difference Tests
+# ------------------------------------------------------------------------------
+
+def test_create_absolute_difference():
+    calculation = Calculation.create(
+        calculation_type="absolute_difference",
+        user_id=TEST_USER_ID,
+        inputs=[10, 5]
+    )
+
+    assert calculation.get_result() == 5
+
+
+def test_multiple_number_absolute_difference():
+    calculation = Calculation.create(
+        calculation_type="absolute_difference",
+        user_id=TEST_USER_ID,
+        inputs=[20, 5, 3]
+    )
+
+    assert calculation.get_result() == 12
+
+
+def test_absolute_difference_with_negative_result():
+    calculation = Calculation.create(
+        calculation_type="absolute_difference",
+        user_id=TEST_USER_ID,
+        inputs=[5, 10]
+    )
+
+    assert calculation.get_result() == 5
+
+
+def test_absolute_difference_with_negative_numbers():
+    calculation = Calculation.create(
+        calculation_type="absolute_difference",
+        user_id=TEST_USER_ID,
+        inputs=[-10, -5]
+    )
+
+    assert calculation.get_result() == 5
+
+
+def test_absolute_difference_with_decimal_numbers():
+    calculation = Calculation.create(
+        calculation_type="absolute_difference",
+        user_id=TEST_USER_ID,
+        inputs=[10.5, 3.2]
+    )
+
+    assert calculation.get_result() == pytest.approx(7.3)
+
+
+# ------------------------------------------------------------------------------
+# Parameterized Tests for Remaining Operations
+# ------------------------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    "calculation_type, inputs, expected",
+    [
+        ("power", [2, 3], 8),
+        ("power", [2, 3, 2], 64),
+        ("root", [256, 2], 16),
+        ("root", [256, 2, 2], 4),
+        ("modulus", [20, 6], 2),
+        ("integer_division", [100, 5, 2], 10),
+        ("percentage", [50, 200], 25),
+        ("absolute_difference", [20, 5, 3], 12),
+    ]
+)
+def test_remaining_calculation_results(
+    calculation_type,
+    inputs,
+    expected
+):
+    """Test that remaining calculation types produce correct results."""
+
+    calculation = Calculation.create(
+        calculation_type=calculation_type,
+        user_id=TEST_USER_ID,
+        inputs=inputs
+    )
+
+    assert calculation.get_result() == expected
+
+# ------------------------------------------------------------------------------
+# Factory Tests for Remaining Operations
+# ------------------------------------------------------------------------------
+
+def test_factory_creates_power():
+    from app.models.calculation import Power
+
+    calculation = Calculation.create(
+        calculation_type="power",
+        user_id=TEST_USER_ID,
+        inputs=[2, 3]
+    )
+
+    assert isinstance(calculation, Power)
+    assert calculation.get_result() == 8
+
+
+def test_factory_creates_root():
+    from app.models.calculation import Root
+
+    calculation = Calculation.create(
+        calculation_type="root",
+        user_id=TEST_USER_ID,
+        inputs=[256, 2]
+    )
+
+    assert isinstance(calculation, Root)
+    assert calculation.get_result() == 16
+
+
+def test_factory_creates_modulus():
+    from app.models.calculation import Modulus
+
+    calculation = Calculation.create(
+        calculation_type="modulus",
+        user_id=TEST_USER_ID,
+        inputs=[10, 3]
+    )
+
+    assert isinstance(calculation, Modulus)
+    assert calculation.get_result() == 1
+
+def test_factory_creates_integer_division():
+    from app.models.calculation import IntegerDivision
+
+    calculation = Calculation.create(
+        calculation_type="integer_division",
+        user_id=TEST_USER_ID,
+        inputs=[10, 3]
+    )
+
+    assert isinstance(calculation, IntegerDivision)
+    assert calculation.get_result() == 3
+
+
+def test_factory_creates_percentage():
+    from app.models.calculation import Percentage
+
+    calculation = Calculation.create(
+        calculation_type="percentage",
+        user_id=TEST_USER_ID,
+        inputs=[50, 200]
+    )
+
+    assert isinstance(calculation, Percentage)
+    assert calculation.get_result() == 25
+
+
+def test_factory_creates_absolute_difference():
+    from app.models.calculation import AbsoluteDifference
+
+    calculation = Calculation.create(
+        calculation_type="absolute_difference",
+        user_id=TEST_USER_ID,
+        inputs=[10, 5]
+    )
+
+    assert isinstance(calculation, AbsoluteDifference)
+    assert calculation.get_result() == 5

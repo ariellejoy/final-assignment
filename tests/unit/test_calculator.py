@@ -2,7 +2,18 @@
 
 import pytest  # Import the pytest framework for writing and running tests
 from typing import Union  # Import Union for type hinting multiple possible types
-from app.operations import add, subtract, multiply, divide  # Import the calculator functions from the operations module
+from app.operations import (
+    add,
+    subtract,
+    multiply,
+    divide,
+    power,
+    root,
+    modulus,
+    integer_division,
+    percentage,
+    absolute_difference
+)
 
 # Define a type alias for numbers that can be either int or float
 Number = Union[int, float]
@@ -232,3 +243,273 @@ def test_divide_by_zero() -> None:
     # Assert that the exception message contains the expected error message
     assert "Cannot divide by zero." in str(excinfo.value), \
         f"Expected error message 'Cannot divide by zero!', but got '{excinfo.value}'"
+
+
+# ---------------------------------------------
+# Unit Tests for the 'power' Function
+# ---------------------------------------------
+
+@pytest.mark.parametrize(
+    "a, b, expected",
+    [
+        (2, 3, 8),
+        (5, 2, 25),
+        (-2, 3, -8),
+        (-2, 2, 4),
+        (2.5, 2, 6.25),
+        (10, 0, 1),
+    ],
+    ids=[
+        "power_positive_integer",
+        "power_square",
+        "power_negative_odd_exponent",
+        "power_negative_even_exponent",
+        "power_decimal_base",
+        "power_zero_exponent",
+    ]
+)
+def test_power(a, b, expected, *numbers) -> None:
+    """Test the power function with different numeric inputs."""
+
+    result = power(a, b, *numbers)
+
+    assert result == pytest.approx(expected)
+
+
+def test_power_rejects_complex_results() -> None:
+    """Test that power rejects complex results."""
+
+    with pytest.raises(ValueError, match="Complex results are not supported"):
+        power(-2, 0.5)
+
+
+def test_power_overflow() -> None:
+    """Test that power handles floating-point overflow."""
+
+    with pytest.raises(ValueError, match="overflow"):
+        power(10.0, 10000.0)
+
+
+# ---------------------------------------------
+# Unit Tests for the 'root' Function
+# ---------------------------------------------
+
+@pytest.mark.parametrize(
+    "a, b, expected",
+    [
+        (256, 2, 16),
+        (27, 3, 3),
+        (81, 4, 3),
+        (625, 4, 5),
+        (100, 2, 10),
+        (32, 5, 2),
+    ],
+    ids=[
+        "square_root_256",
+        "cube_root_27",
+        "fourth_root_81",
+        "fourth_root_625",
+        "square_root_100",
+        "fifth_root_32",
+    ]
+)
+def test_root(a: Number, b: Number, expected: Number) -> None:
+    """Test the root function with different numeric inputs."""
+
+    result = root(a, b)
+
+    assert result == pytest.approx(expected)
+
+
+def test_root_zero_degree() -> None:
+    """Test that a zero root degree raises ValueError."""
+
+    with pytest.raises(ValueError, match="Zero root degree is undefined"):
+        root(16, 0)
+
+
+def test_root_even_root_of_negative_number() -> None:
+    """Test that even roots of negative numbers are rejected."""
+
+    with pytest.raises(ValueError, match="even or fractional root"):
+        root(-16, 2)
+
+
+def test_root_fractional_root_of_negative_number() -> None:
+    """Test that fractional roots of negative numbers are rejected."""
+
+    with pytest.raises(ValueError, match="even or fractional root"):
+        root(-16, 2.5)
+
+
+def test_root_negative_degree_of_zero() -> None:
+    """Test that negative roots of zero are rejected."""
+
+    with pytest.raises(ValueError, match="negative root of zero"):
+        root(0, -2)
+
+
+# ---------------------------------------------
+# Unit Tests for the 'modulus' Function
+# ---------------------------------------------
+
+@pytest.mark.parametrize(
+    "a, b, expected",
+    [
+        (10, 3, 1),
+        (20, 6, 2),
+        (15, 5, 0),
+        (-10, 3, 2),
+        (10, -3, -2),
+        (10.5, 3, 1.5),
+    ],
+    ids=[
+        "modulus_positive_integers",
+        "modulus_multiple",
+        "modulus_exact_division",
+        "modulus_negative_dividend",
+        "modulus_negative_divisor",
+        "modulus_decimal_numbers",
+    ]
+)
+def test_modulus(a, b, expected, *numbers) -> None:
+    """Test modulus calculations with different numeric inputs."""
+
+    result = modulus(a, b, *numbers)
+
+    assert result == pytest.approx(expected)
+
+
+def test_modulus_by_zero() -> None:
+    """Test that modulus by zero raises ValueError."""
+
+    with pytest.raises(ValueError, match="Cannot divide by zero"):
+        modulus(10, 0)
+
+
+def test_modulus_by_zero_in_multiple_inputs() -> None:
+    """Test that zero is detected in subsequent modulus operations."""
+
+    with pytest.raises(ValueError, match="Cannot divide by zero"):
+        modulus(100, 5, 0)
+
+
+# ---------------------------------------------
+# Unit Tests for the 'integer_division' Function
+# ---------------------------------------------
+
+@pytest.mark.parametrize(
+    "a, b, expected",
+    [
+        (10, 3, 3),
+        (20, 5, 4),
+        (-10, 3, -4),
+        (10, -3, -4),
+        (100, 5, 20),
+        (10.5, 2, 5.0),
+    ],
+    ids=[
+        "integer_division_positive",
+        "integer_division_exact",
+        "integer_division_negative_dividend",
+        "integer_division_negative_divisor",
+        "integer_division_large_numbers",
+        "integer_division_decimals",
+    ]
+)
+def test_integer_division(a, b, expected, *numbers) -> None:
+    """Test integer division with different numeric inputs."""
+
+    result = integer_division(a, b, *numbers)
+
+    assert result == expected
+
+
+def test_integer_division_by_zero() -> None:
+    """Test that integer division by zero raises ValueError."""
+
+    with pytest.raises(ValueError, match="Cannot divide by zero"):
+        integer_division(10, 0)
+
+
+def test_integer_division_by_zero_in_multiple_inputs() -> None:
+    """Test that zero is detected in subsequent divisions."""
+
+    with pytest.raises(ValueError, match="Cannot divide by zero"):
+        integer_division(100, 5, 0)
+
+
+# ---------------------------------------------
+# Unit Tests for the 'percentage' Function
+# ---------------------------------------------
+
+@pytest.mark.parametrize(
+    "a, b, expected",
+    [
+        (50, 200, 25),
+        (25, 100, 25),
+        (10, 20, 50),
+        (75, 150, 50),
+        (10.5, 20, 52.5),
+        (-50, 200, -25),
+    ],
+    ids=[
+        "percentage_25",
+        "percentage_25_of_100",
+        "percentage_50",
+        "percentage_50_of_150",
+        "percentage_decimal_numbers",
+        "percentage_negative_number",
+    ]
+)
+def test_percentage(a, b, expected, *numbers) -> None:
+    """Test percentage calculations with different numeric inputs."""
+
+    result = percentage(a, b, *numbers)
+
+    assert result == pytest.approx(expected)
+
+
+def test_percentage_by_zero() -> None:
+    """Test that percentage with a zero divisor raises ValueError."""
+
+    with pytest.raises(ValueError, match="Whole value cannot be zero"):
+        percentage(50, 0)
+
+
+def test_percentage_by_zero_in_multiple_inputs() -> None:
+    """Test that zero is detected in subsequent percentage divisions."""
+
+    with pytest.raises(ValueError, match="Whole value cannot be zero"):
+        percentage(100, 2, 0)
+
+
+# ---------------------------------------------
+# Unit Tests for the 'absolute_difference' Function
+# ---------------------------------------------
+
+@pytest.mark.parametrize(
+    "a, b, expected",
+    [
+        (10, 5, 5),
+        (5, 10, 5),
+        (-10, -5, 5),
+        (-10, 5, 15),
+        (10.5, 3.2, 7.3),
+        (0, 0, 0),
+    ],
+    ids=[
+        "absolute_difference_positive",
+        "absolute_difference_reverse_order",
+        "absolute_difference_negative_numbers",
+        "absolute_difference_mixed_signs",
+        "absolute_difference_decimals",
+        "absolute_difference_zeros",
+    ]
+)
+def test_absolute_difference(a, b, expected, *numbers) -> None:
+    """Test absolute difference with different numeric inputs."""
+
+    result = absolute_difference(a, b, *numbers)
+
+    assert result == pytest.approx(expected)
