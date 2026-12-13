@@ -84,6 +84,12 @@ class AbstractCalculation:
             'subtraction': Subtraction,
             'multiplication': Multiplication,
             'division': Division,
+            'power': Power,
+            'root': Root, 
+            'modulus', Modulus,
+            'integer_division', IntegerDivision,
+            'percentage': Percentage, 
+            'absolute_difference', AbsoluteDifference,
         }
         calculation_class = calculation_classes.get(calculation_type.lower())
         if not calculation_class:
@@ -102,7 +108,6 @@ class Calculation(Base, AbstractCalculation):
     __mapper_args__ = {
         "polymorphic_on": "type",
         "polymorphic_identity": "calculation",
-        #"with_polymorphic": "*"
     }
 
 class Addition(Calculation):
@@ -159,3 +164,98 @@ class Division(Calculation):
                 raise ValueError("Cannot divide by zero.")
             result /= value
         return result
+
+class Power(Calculation): 
+    """Power calculation"""
+    __mapper_args__ = {"polymorphic_identity": "power"}
+
+    def get_result(self) -> float: 
+        if not isinstance(self.inputs, list):
+            raise ValueError("Inputs must be a list of numbers.")
+        if len(self.inputs) != 2:
+            raise ValueError("Inputs must be a list with at least two numbers.")
+        result = self.inputs[0]
+        for value in self.inputs[1:]:
+            result = result ** value 
+        return result
+        
+class Root(Calculation): 
+    """Root calculation""" 
+    __mapper_args__ = {"polymorphic_identity": "root"}
+
+    def get_result(self) -> float: 
+        if not isinstance(self.inputs, list):
+            raise ValueError("Inputs must be a list of numbers.")
+        if len(self.inputs) != 2:
+            raise ValueError("Inputs must be a list with at least two numbers.")
+        result = self.inputs[0]
+        for value in self.inputs[1:]: 
+            if result < 0:
+                raise ValueError("Cannot calculate the root of a negative number.")
+            if value == 0: 
+                raise ValueError("Zero root is undefined.")
+            result = result ** (1 / value)
+        return result 
+
+class Modulus(Calculation): 
+    """Modulus calculation"""
+    __mapper_args__ = {"polymorphic_identity": "modulus"}
+
+    def get_result(self) -> float: 
+        if not isinstance(self.inputs, list):
+            raise ValueError("Inputs must be a list of numbers.")
+        if len(self.inputs) != 2:
+            raise ValueError("Inputs must be a list with at least two numbers.")
+        result = self.inputs[0]
+        for value in self.inputs[1:]:
+            if value == 0: 
+                raise ValueError("Cannot divide by zero.")
+            result = result % value 
+        return result
+
+class IntegerDivision(Calculation): 
+    """Integer Division calculation"""
+    __mapper_args__ = {"polymorphic_identity": "integer_division"}
+
+    def get_result(self) -> float: 
+        if not isinstance(self.inputs, list):
+            raise ValueError("Inputs must be a list of numbers.")
+        if len(self.inputs) != 2:
+            raise ValueError("Inputs must be a list with at least two numbers.")
+        result = self.inputs[0]
+        for value in self.inputs[1:]:
+            if value == 0: 
+                raise ValueError("Cannot divide by zero.")
+            result = result // value 
+        return result
+
+class Percentage(Calculation): 
+    """Percentage calculation"""
+    __mapper_args__ = {"polymorphic_identity": "percentage"}
+
+    def get_result(self) -> float: 
+        if not isinstance(self.inputs, list):
+            raise ValueError("Inputs must be a list of numbers.")
+        if len(self.inputs) != 2:
+            raise ValueError("Inputs must be a list with at least two numbers.")
+        result = (self.inputs[0] / self.inputs[1])
+        for value in self.inputs[2:]:
+            if value = 0: 
+                raise ValueError("Whole value cannot be zero.")
+            result = (result / value) 
+        return result * 100
+
+
+class AbsoluteDifference(Calculation): 
+    """Absolute Difference calculation"""
+    __mapper_args__ : {"polymorphic_identity": "absolute_difference"}
+
+    def get_result(self) -> float: 
+        if not isinstance(self.inputs, list):
+            raise ValueError("Inputs must be a list of numbers.")
+        if len(self.inputs) != 2:
+            raise ValueError("Inputs must be a list with at least two numbers.")
+        result = self.inputs[0]
+        for value in self.inputs[1:]: 
+            result = result - value
+        return abs(result)
