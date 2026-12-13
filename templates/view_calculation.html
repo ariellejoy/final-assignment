@@ -226,136 +226,172 @@ document.addEventListener('DOMContentLoaded', async () => {
   // --------------------------------------------------
 
   const operationConfig = {
-
     addition: {
-      symbol: '+',
-      description: 'Addition'
+        symbol: '+'
     },
-
     subtraction: {
-      symbol: '−',
-      description: 'Subtraction'
+        symbol: '−'
     },
-
     multiplication: {
-      symbol: '×',
-      description: 'Multiplication'
+        symbol: '×'
     },
-
     division: {
-      symbol: '÷',
-      description: 'Division'
+        symbol: '÷'
     },
-
     power: {
-      symbol: '^',
-      description: 'Power'
+        symbol: '^'
     },
-
     root: {
-      symbol: '√',
-      description: 'Root'
+        symbol: '√'
     },
-
     modulus: {
-      symbol: 'mod',
-      description: 'Modulus'
+        symbol: '%'
     },
-
     integer_division: {
-      symbol: '//',
-      description: 'Integer Division'
+        symbol: '÷'
     },
-
     percentage: {
-      symbol: '%',
-      description: 'Percentage'
+        symbol: '÷'
     },
-
     absolute_difference: {
-      symbol: '|−|',
-      description: 'Absolute Difference'
+        symbol: '−'
     }
-
-  };
+};
 
   // --------------------------------------------------
   // Create Calculation Visual
   // --------------------------------------------------
 
   function createCalculationVisual(type, inputs, result) {
-
     const visualDiv = document.getElementById('calculationVisual');
 
-    visualDiv.replaceChildren();
+    // Define the mathematical symbols and display logic
+    const operationConfig = {
+        addition: {
+            symbol: '+',
+            suffix: ''
+        },
+        subtraction: {
+            symbol: '−',
+            suffix: ''
+        },
+        multiplication: {
+            symbol: '×',
+            suffix: ''
+        },
+        division: {
+            symbol: '÷',
+            suffix: ''
+        },
+        power: {
+            symbol: '^',
+            suffix: ''
+        },
+        root: {
+            symbol: '√',
+            suffix: ''
+        },
+        modulus: {
+            symbol: 'mod',
+            suffix: ''
+        },
+        integer_division: {
+            symbol: '÷',
+            suffix: ' (floor)'
+        },
+        percentage: {
+            symbol: '÷',
+            suffix: ' × 100'
+        },
+        absolute_difference: {
+            symbol: '−',
+            suffix: ' (absolute value)'
+        }
+    };
 
     const config = operationConfig[type];
 
     if (!config) {
-      visualDiv.textContent = 'Unsupported calculation type.';
-      return;
+        visualDiv.textContent = 'Unsupported calculation operation.';
+        return;
     }
 
-    const heading = document.createElement('h3');
+    // Build the mathematical expression
+    let expression = '';
 
-    heading.className = 'text-lg font-semibold text-gray-700 mb-4';
+    switch (type) {
 
-    heading.textContent = config.description + ' Operation';
+    case 'addition':
+        expression = inputs.join(' + ');
+        break;
 
-    visualDiv.appendChild(heading);
+    case 'subtraction':
+        expression = inputs.join(' − ');
+        break;
 
-    const calculationBox = document.createElement('div');
+    case 'multiplication':
+        expression = inputs.join(' × ');
+        break;
 
-    calculationBox.className =
-      'flex flex-col items-center bg-white rounded-lg p-4 shadow-sm w-full';
+    case 'division':
+        expression = inputs.join(' ÷ ');
+        break;
+    
+    case 'power':
+      expression = inputs.reduce(
+        (expression, value) => `(${expression}) ^ (${value})`
+      );
+      break;
 
-    const expression = document.createElement('div');
+    case 'root':
+        expression = inputs.reduce(
+            (current, value) => `${value}√${current}`
+        );
+        break;
 
-    expression.className =
-      'flex flex-wrap items-center justify-center gap-2 mb-4';
+    case 'modulus':
+        expression = inputs.join(' % ');
+        break;
 
-    inputs.forEach((input, index) => {
+    case 'integer_division':
+        expression = `⌊${inputs.join(' ÷ ')}⌋`;
+        break;
 
-      const inputElement = document.createElement('span');
+    case 'percentage':
+        expression = `(${inputs.join(' ÷ ')}) × 100`;
+        break;
 
-      inputElement.className = 'text-xl font-medium text-gray-800';
+    case 'absolute_difference':
+        expression = `|${inputs.join(' − ')}|`;
+        break;
+}
 
-      inputElement.textContent = String(input);
+    // Add the result to the visual representation
+    const html = `
+        <div class="text-center w-full">
 
-      expression.appendChild(inputElement);
+            <h3 class="text-lg font-semibold text-gray-700 mb-4 capitalize">
+                ${type.replace('_', ' ')} Operation
+            </h3>
 
-      if (index < inputs.length - 1) {
+            <div class="bg-white rounded-lg p-4 shadow-sm">
 
-        const operator = document.createElement('span');
+                <div class="text-xl font-medium text-gray-800 break-words">
+                    ${expression}${config.suffix && type !== 'percentage' && type !== 'absolute_difference' ? config.suffix : ''}
+                </div>
 
-        operator.className = 'text-xl text-blue-700 font-bold';
+                <div class="w-full border-t border-gray-300 my-4"></div>
 
-        operator.textContent = config.symbol;
+                <div class="text-2xl font-bold text-blue-700">
+                    = ${result}
+                </div>
 
-        expression.appendChild(operator);
-      }
+            </div>
+        </div>
+    `;
 
-    });
-
-    calculationBox.appendChild(expression);
-
-    const divider = document.createElement('div');
-
-    divider.className = 'w-full border-t border-gray-300 my-2';
-
-    calculationBox.appendChild(divider);
-
-    const resultElement = document.createElement('div');
-
-    resultElement.className = 'text-2xl font-bold text-blue-700';
-
-    resultElement.textContent = String(result);
-
-    calculationBox.appendChild(resultElement);
-
-    visualDiv.appendChild(calculationBox);
-
-  }
+    visualDiv.innerHTML = html;
+}
 
   // --------------------------------------------------
   // Format Date
