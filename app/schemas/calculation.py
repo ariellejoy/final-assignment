@@ -10,11 +10,18 @@ class CalculationType(str, Enum):
     SUBTRACTION = "subtraction"
     MULTIPLICATION = "multiplication"
     DIVISION = "division"
+    POWER = "power"
+    ROOT = "root"
+    MODULUS = "modulus"
+    INTEGER_DIVISION = "integer_division"
+    PERCENTAGE = "percentage"
+    ABSOLUTE_DIFFERENCE = "absolute_difference"
 
 class CalculationBase(BaseModel):
+    """Base scheme for calculations"""
     type: CalculationType = Field(
         ...,
-        description="Type of calculation (addition, subtraction, multiplication, division)",
+        description="Type of calculation (addition, subtraction, multiplication, division, power, root, modulus, integer_division, percentage, absolute_difference)",
         example="addition"
     )
     inputs: List[float] = Field(
@@ -25,7 +32,7 @@ class CalculationBase(BaseModel):
     )
 
     @field_validator("type", mode="before")
-    @classmethod
+    @classmethodf
     def validate_type(cls, v):
         allowed = {e.value for e in CalculationType}
         # Ensure v is a string and check (in lowercase) if it's allowed.
@@ -49,6 +56,30 @@ class CalculationBase(BaseModel):
             # Prevent division by zero (skip the first value as numerator)
             if any(x == 0 for x in self.inputs[1:]):
                 raise ValueError("Cannot divide by zero")
+        elif self.type == CalculationType.ROOT:
+            # Prevent zero roots and negative intermediate values
+            result = self.inputs[0]
+            for value in self.inputs[1:]:
+                if result < 0:
+                    raise ValueError("Cannot calculate root of a negative number.")
+                if value == 0:
+                    raise ValueError("Zero root is undefined".)
+                result = result ** (1 / value)
+        elif self.type == CalculationType.MODULUS:
+            # Prevent division by zero 
+            if any(x == 0 for x in self.inputs[1:]):
+                raise ValueError("Cannot divide by zero")
+        elif self.type == CalculationType.INTEGER_DIVISION: 
+            # Prevent division by zero
+            if any(x == 0 for x in self.inputs[1:]):
+                raise ValueError("Cannot divide by zero")
+        elif self.type == CalculationType.PERCENTAGE:
+            # Prevent division by zero 
+            if self.inputs[1] == 0: 
+                raise ValueError("Whole value cannot be zero.")
+            # Prevent subsequent values also used as divisors
+            if any(x == 0 for x in self.inputs[2:]):
+                raise ValueError("Whole value cannot be zero.")
         return self
 
     model_config = ConfigDict(
@@ -56,7 +87,10 @@ class CalculationBase(BaseModel):
         json_schema_extra={
             "examples": [
                 {"type": "addition", "inputs": [10.5, 3, 2]},
-                {"type": "division", "inputs": [100, 2]}
+                {"type": "division", "inputs": [100, 2]}, 
+                {"type": "root", "inputs": [256, 2, 2]},
+                {"type": "percentage", "inputs": [50, 200, 45, 12]},
+                {"type": "absolute_difference", "inputs": [20, 5, 3]}
             ]
         }
     )
