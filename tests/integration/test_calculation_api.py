@@ -821,3 +821,205 @@ def test_invalid_jwt_cannot_access_calculations(client):
     )
 
     assert response.status_code == 401
+
+def test_create_calculation_with_new_operations(
+    client, auth_headers
+):
+    """Test successfully creating calculations using all new operations."""
+
+    test_cases = [
+        ("power", [2, 3], 8),
+        ("root", [256, 2], 16),
+        ("modulus", [20, 6], 2),
+        ("integer_division", [20, 6], 3),
+        ("percentage", [50, 200], 25),
+        ("absolute_difference", [20, 5], 15),
+    ]
+
+    for calculation_type, inputs, expected in test_cases:
+
+        response = client.post(
+            "/calculations",
+            json={
+                "type": calculation_type,
+                "inputs": inputs
+            },
+            headers=auth_headers
+        )
+
+        assert response.status_code == 201, (
+            f"Failed for operation: {calculation_type}. "
+            f"Response: {response.text}"
+        )
+
+        data = response.json()
+
+        assert data["type"] == calculation_type
+        assert data["inputs"] == inputs
+        assert data["result"] == expected
+
+def test_create_power_calculation_with_zero_exponent(
+    client, auth_headers
+):
+    """Zero raised to a positive exponent and nonzero base to zero."""
+
+    response = client.post(
+        "/calculations",
+        json={
+            "type": "power",
+            "inputs": [5, 0]
+        },
+        headers=auth_headers
+    )
+
+    assert response.status_code == 201
+    assert response.json()["result"] == 1
+
+def test_create_root_calculation_with_negative_input(
+    client, auth_headers
+):
+    """Reject an even root of a negative number."""
+
+    response = client.post(
+        "/calculations",
+        json={
+            "type": "root",
+            "inputs": [-16, 2]
+        },
+        headers=auth_headers
+    )
+
+    assert response.status_code == 422
+
+def test_create_root_calculation_with_zero_degree(
+    client, auth_headers
+):
+    """Reject a root calculation with a zero degree."""
+
+    response = client.post(
+        "/calculations",
+        json={
+            "type": "root",
+            "inputs": [16, 0]
+        },
+        headers=auth_headers
+    )
+
+    assert response.status_code == 422
+
+def test_create_modulus_calculation_with_negative_inputs(
+    client, auth_headers
+):
+    """Test modulus calculations involving negative numbers."""
+
+    response = client.post(
+        "/calculations",
+        json={
+            "type": "modulus",
+            "inputs": [-20, 6]
+        },
+        headers=auth_headers
+    )
+
+    assert response.status_code == 201
+    assert response.json()["result"] == 4
+
+def test_create_integer_division_with_negative_inputs(
+    client, auth_headers
+):
+    """Test integer division involving negative numbers."""
+
+    response = client.post(
+        "/calculations",
+        json={
+            "type": "integer_division",
+            "inputs": [-20, 6]
+        },
+        headers=auth_headers
+    )
+
+    assert response.status_code == 201
+    assert response.json()["result"] == -4
+
+def test_create_absolute_difference_with_reversed_inputs(
+    client, auth_headers
+):
+    """Ensure absolute difference is positive regardless of input order."""
+
+    response = client.post(
+        "/calculations",
+        json={
+            "type": "absolute_difference",
+            "inputs": [5, 20]
+        },
+        headers=auth_headers
+    )
+
+    assert response.status_code == 201
+    assert response.json()["result"] == 15
+
+def test_create_percentage_with_zero_denominator(
+    client, auth_headers
+):
+    """Reject percentage calculations with a zero denominator."""
+
+    response = client.post(
+        "/calculations",
+        json={
+            "type": "percentage",
+            "inputs": [50, 0]
+        },
+        headers=auth_headers
+    )
+
+    assert response.status_code == 422
+
+@pytest.mark.parametrize(
+    "calculation_type, initial_inputs, updated_inputs, expected",
+    [
+        ("power", [2, 3], [3, 2], 9),
+        ("root", [256, 2], [81, 2], 9),
+        ("modulus", [20, 6], [25, 7], 4),
+        ("integer_division", [20, 6], [30, 4], 7),
+        ("percentage", [50, 200], [25, 100], 25),
+        ("absolute_difference", [20, 5], [30, 10], 20),
+    ]
+)
+def test_update_calculation_with_new_operations(
+    client,
+    auth_headers,
+    calculation_type,
+    initial_inputs,
+    updated_inputs,
+    expected
+):
+    """Test updating inputs for all newly supported operations."""
+
+    created = client.post(
+        "/calculations",
+        json={
+            "type": calculation_type,
+            "inputs": initial_inputs
+        },
+        headers=auth_headers
+    )
+
+    assert created.status_code == 201
+
+    calculation_id = created.json()["id"]
+
+    response = client.put(
+        f"/calculations/{calculation_id}",
+        json={
+            "inputs": updated_inputs
+        },
+        headers=auth_headers
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["type"] == calculation_type
+    assert data["inputs"] == updated_inputs
+    assert data["result"] == expected
