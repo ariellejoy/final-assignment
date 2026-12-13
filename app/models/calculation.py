@@ -87,9 +87,9 @@ class AbstractCalculation:
             'power': Power,
             'root': Root, 
             'modulus': Modulus,
-            'integer_division', IntegerDivision,
+            'integer_division': IntegerDivision,
             'percentage': Percentage, 
-            'absolute_difference', AbsoluteDifference,
+            'absolute_difference': AbsoluteDifference,
         }
         calculation_class = calculation_classes.get(calculation_type.lower())
         if not calculation_class:
