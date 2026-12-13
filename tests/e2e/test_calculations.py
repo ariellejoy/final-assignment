@@ -501,3 +501,158 @@ def test_user_cannot_delete_another_users_calculation(
     )
 
     assert response.status == 404
+
+# ============================================================
+# POSITIVE SCENARIOS - ADDITIONAL CALCULATOR OPERATIONS
+# ============================================================
+
+@pytest.mark.parametrize(
+    "operation, inputs, expected",
+    [
+        ("subtraction", [10, 5], 5),
+        ("multiplication", [10, 5], 50),
+        ("power", [2, 3], 8),
+        ("root", [25, 2], 5),
+        ("modulus", [20, 6], 2),
+        ("absolute_difference", [5, 10], 5),
+        ("percentage", [50, 200], 25),
+    ],
+    ids=[
+        "subtraction",
+        "multiplication",
+        "power",
+        "root",
+        "modulus",
+        "absolute_difference",
+        "percentage",
+    ]
+)
+
+def test_additional_calculation_operations(
+    authenticated_page,
+    base_url,
+    operation,
+    inputs,
+    expected
+):
+    """Verify that additional calculator operations work correctly."""
+
+    response = authenticated_page.request.post(
+        f"{base_url}/calculations",
+        data={
+            "type": operation,
+            "inputs": inputs
+        },
+        headers=calculation_headers(authenticated_page)
+    )
+
+    assert response.status == 201
+
+    calculation = response.json()
+
+    assert calculation["type"] == operation
+    assert calculation["inputs"] == inputs
+    assert calculation["result"] == pytest.approx(expected)
+
+# ============================================================
+# NEGATIVE SCENARIOS - ADDITIONAL OPERATIONS
+# ============================================================
+
+def test_create_calculation_power_overflow(
+    authenticated_page,
+    base_url
+):
+    """Reject power calculations that produce an overflow."""
+
+    response = authenticated_page.request.post(
+        f"{base_url}/calculations",
+        data={
+            "type": "power",
+            "inputs": [10, 10000]
+        },
+        headers=calculation_headers(authenticated_page)
+    )
+
+    assert response.status in [400, 422]
+
+def test_create_calculation_invalid_root(
+    authenticated_page,
+    base_url
+):
+    """Reject an invalid root calculation."""
+
+    response = authenticated_page.request.post(
+        f"{base_url}/calculations",
+        data={
+            "type": "root",
+            "inputs": [-25, 2]
+        },
+        headers=calculation_headers(authenticated_page)
+    )
+
+    assert response.status in [400, 422]
+
+
+def test_create_calculation_modulus_by_zero(
+    authenticated_page,
+    base_url
+):
+    """Reject modulus calculations with a zero divisor."""
+
+    response = authenticated_page.request.post(
+        f"{base_url}/calculations",
+        data={
+            "type": "modulus",
+            "inputs": [20, 0]
+        },
+        headers=calculation_headers(authenticated_page)
+    )
+
+    assert response.status in [400, 422]
+
+def test_create_calculation_invalid_percentage(
+    authenticated_page,
+    base_url
+):
+    """Reject percentage calculations with invalid inputs."""
+
+    response = authenticated_page.request.post(
+        f"{base_url}/calculations",
+        data={
+            "type": "percentage",
+            "inputs": [50]
+        },
+        headers=calculation_headers(authenticated_page)
+    )
+
+    assert response.status in [400, 422]
+
+def test_create_power_calculation_through_ui(
+    authenticated_page,
+    base_url
+):
+    """Verify that a user can perform a power calculation through the UI."""
+
+    page = authenticated_page
+    page.goto(f"{base_url}/dashboard")
+
+    page.locator("#calcType").select_option("power")
+
+    page.locator("#calcInputs").fill("2, 3")
+
+    page.locator(
+        "#calculationForm button[type='submit']"
+    ).click()
+
+    page.locator("#successAlert").wait_for(state="visible")
+
+    assert (
+        "Calculation complete"
+        in page.locator("#successMessage").inner_text()
+    )
+
+    assert (
+        page.locator("#calculationsTable")
+        .get_by_text("8", exact=True)
+        .count() > 0
+    )

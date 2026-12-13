@@ -319,3 +319,281 @@ def test_model_division():
     with pytest.raises(ValueError):
         calc_zero = Calculation.create("division", dummy_user_id, [100, 0])
         calc_zero.get_result()
+
+
+# ---------------------------------------------------------------------------
+# Additional Direct Model Tests for Calculation Operations
+# ---------------------------------------------------------------------------
+
+def test_model_power():
+    dummy_user_id = uuid4()
+
+    calc = Calculation.create(
+        "power",
+        dummy_user_id,
+        [2, 3]
+    )
+
+    assert calc.get_result() == 8
+
+
+def test_model_root():
+    dummy_user_id = uuid4()
+
+    calc = Calculation.create(
+        "root",
+        dummy_user_id,
+        [25, 2]
+    )
+
+    assert calc.get_result() == 5
+
+
+def test_model_modulus():
+    dummy_user_id = uuid4()
+
+    calc = Calculation.create(
+        "modulus",
+        dummy_user_id,
+        [20, 6]
+    )
+
+    assert calc.get_result() == 2
+
+
+def test_model_absolute_difference():
+    dummy_user_id = uuid4()
+
+    calc = Calculation.create(
+        "absolute_difference",
+        dummy_user_id,
+        [5, 10]
+    )
+
+    assert calc.get_result() == 5
+
+
+def test_model_percentage():
+    dummy_user_id = uuid4()
+
+    calc = Calculation.create(
+        "percentage",
+        dummy_user_id,
+        [50, 200]
+    )
+
+    assert calc.get_result() == 25
+
+def test_model_power_overflow():
+    dummy_user_id = uuid4()
+
+    calc = Calculation.create(
+        "power",
+        dummy_user_id,
+        [10.0, 10000.0]
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="Power calculation resulted in an overflow."
+    ):
+        calc.get_result()
+
+def test_model_modulus_by_zero():
+    dummy_user_id = uuid4()
+
+    calc = Calculation.create(
+        "modulus",
+        dummy_user_id,
+        [20, 0]
+    )
+
+    with pytest.raises(ValueError):
+        calc.get_result()
+
+# ---------------------------------------------------------------------------
+# Additional Calculation Operations - FastAPI Integration Tests
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    "operation, inputs, expected",
+    [
+        ("power", [2, 3], 8),
+        ("root", [25, 2], 5),
+        ("modulus", [20, 6], 2),
+        ("absolute_difference", [5, 10], 5),
+        ("percentage", [50, 200], 25),
+    ],
+    ids=[
+        "power",
+        "root",
+        "modulus",
+        "absolute_difference",
+        "percentage",
+    ]
+)
+def test_create_additional_calculations(
+    base_url: str,
+    operation: str,
+    inputs: list,
+    expected: float
+):
+    """Test additional calculator operations through the FastAPI endpoint."""
+
+    user_data = {
+        "first_name": "Calc",
+        "last_name": "Tester",
+        "email": f"calc.test{uuid4()}@example.com",
+        "username": f"calc_test_{uuid4()}",
+        "password": "SecurePass123!",
+        "confirm_password": "SecurePass123!"
+    }
+
+    token_data = register_and_login(base_url, user_data)
+
+    headers = {
+        "Authorization": f"Bearer {token_data['access_token']}"
+    }
+
+    response = requests.post(
+        f"{base_url}/calculations",
+        json={
+            "type": operation,
+            "inputs": inputs
+        },
+        headers=headers
+    )
+
+    assert response.status_code == 201, (
+        f"{operation} calculation failed: {response.text}"
+    )
+
+    data = response.json()
+
+    assert data["type"] == operation
+    assert data["inputs"] == inputs
+    assert data["result"] == pytest.approx(expected)
+
+
+# ---------------------------------------------------------------------------
+# Negative Scenarios - Additional Calculation Operations
+# ---------------------------------------------------------------------------
+
+def test_power_overflow(base_url: str):
+    """Verify that power overflow is handled by the API."""
+
+    user_data = {
+        "first_name": "Power",
+        "last_name": "Tester",
+        "email": f"power.test{uuid4()}@example.com",
+        "username": f"power_test_{uuid4()}",
+        "password": "SecurePass123!",
+        "confirm_password": "SecurePass123!"
+    }
+
+    token_data = register_and_login(base_url, user_data)
+
+    headers = {
+        "Authorization": f"Bearer {token_data['access_token']}"
+    }
+
+    response = requests.post(
+        f"{base_url}/calculations",
+        json={
+            "type": "power",
+            "inputs": [10, 10000]
+        },
+        headers=headers
+    )
+
+    assert response.status_code in [400, 422]
+
+
+def test_modulus_by_zero(base_url: str):
+    """Verify that modulus by zero is rejected."""
+
+    user_data = {
+        "first_name": "Modulus",
+        "last_name": "Tester",
+        "email": f"modulus.test{uuid4()}@example.com",
+        "username": f"modulus_test_{uuid4()}",
+        "password": "SecurePass123!",
+        "confirm_password": "SecurePass123!"
+    }
+
+    token_data = register_and_login(base_url, user_data)
+
+    headers = {
+        "Authorization": f"Bearer {token_data['access_token']}"
+    }
+
+    response = requests.post(
+        f"{base_url}/calculations",
+        json={
+            "type": "modulus",
+            "inputs": [20, 0]
+        },
+        headers=headers
+    )
+
+    assert response.status_code in [400, 422]
+
+
+def test_invalid_root_calculation(base_url: str):
+    """Verify that an invalid root calculation is rejected."""
+
+    user_data = {
+        "first_name": "Root",
+        "last_name": "Tester",
+        "email": f"root.test{uuid4()}@example.com",
+        "username": f"root_test_{uuid4()}",
+        "password": "SecurePass123!",
+        "confirm_password": "SecurePass123!"
+    }
+
+    token_data = register_and_login(base_url, user_data)
+
+    headers = {
+        "Authorization": f"Bearer {token_data['access_token']}"
+    }
+
+    response = requests.post(
+        f"{base_url}/calculations",
+        json={
+            "type": "root",
+            "inputs": [-25, 2]
+        },
+        headers=headers
+    )
+
+    assert response.status_code in [400, 422]
+
+
+def test_percentage_missing_inputs(base_url: str):
+    """Verify that percentage calculations reject missing inputs."""
+
+    user_data = {
+        "first_name": "Percentage",
+        "last_name": "Tester",
+        "email": f"percentage.test{uuid4()}@example.com",
+        "username": f"pct_{uuid4().hex[:12]}",
+        "password": "SecurePass123!",
+        "confirm_password": "SecurePass123!"
+    }
+
+    token_data = register_and_login(base_url, user_data)
+
+    headers = {
+        "Authorization": f"Bearer {token_data['access_token']}"
+    }
+
+    response = requests.post(
+        f"{base_url}/calculations",
+        json={
+            "type": "percentage",
+            "inputs": [50]
+        },
+        headers=headers
+    )
+
+    assert response.status_code in [400, 422]
