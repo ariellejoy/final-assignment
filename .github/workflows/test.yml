@@ -9,6 +9,10 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env: 
+      DATABASE_URL: postgresql://user:password@localhost:5432/mytestdb
+      JWT_SECRET_KEY: test-secret-key-for-ci-only
+      JWT_REFRESH_SECRET_KEY: test-refresh-secret-key-for-ci-only
     services:
       postgres:
         image: postgres:latest
