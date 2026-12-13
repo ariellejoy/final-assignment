@@ -1,29 +1,100 @@
 # app/database.py
+
+"""
+Module: database.py
+
+Manages SQLAlchemy database connectivity, sessions,
+and the declarative base used throughout the application.
+"""
+
 from sqlalchemy import create_engine
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import sessionmaker
-from app.core.config import settings
+from sqlalchemy.orm import (
+    sessionmaker,
+    declarative_base
+)
+
+from app.core.config import get_settings
+settings = get_settings()
+
+# ------------------------------------------------------------------------------
+# Database Configuration
+# ------------------------------------------------------------------------------
 
 SQLALCHEMY_DATABASE_URL = settings.DATABASE_URL
 
-# Create the default engine and sessionmaker
-engine = create_engine(SQLALCHEMY_DATABASE_URL)
-SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+# ------------------------------------------------------------------------------
+# Database Engine
+# ------------------------------------------------------------------------------
+
+engine = create_engine(
+    SQLALCHEMY_DATABASE_URL,
+    pool_pre_ping=True
+)
+
+# ------------------------------------------------------------------------------
+# Session Factory
+# ------------------------------------------------------------------------------
+
+SessionLocal = sessionmaker(
+    autocommit=False,
+    autoflush=False,
+    bind=engine
+)
+
+# ------------------------------------------------------------------------------
+# Declarative Base
+# ------------------------------------------------------------------------------
 
 Base = declarative_base()
 
+# ------------------------------------------------------------------------------
+# Database Dependency
+# ------------------------------------------------------------------------------
+
 def get_db():
+    """
+    Provide a database session for each request.
+
+    The session is automatically closed after the request finishes.
+    Transaction commits and rollbacks are managed by the calling
+    application logic.
+    """
+
     db = SessionLocal()
+
     try:
         yield db
+
     finally:
         db.close()
 
-# --- New Functions Added ---
+# ------------------------------------------------------------------------------
+# Database Engine Factory
+# ------------------------------------------------------------------------------
+
 def get_engine(database_url: str = SQLALCHEMY_DATABASE_URL):
-    """Factory function to create a new SQLAlchemy engine."""
-    return create_engine(database_url)
+    """
+    Create a new SQLAlchemy engine.
+
+    Useful for testing and alternative database connections.
+    """
+
+    return create_engine(
+        database_url,
+        pool_pre_ping=True
+    )
+
+# ------------------------------------------------------------------------------
+# Session Factory
+# ------------------------------------------------------------------------------
 
 def get_sessionmaker(engine):
-    """Factory function to create a new sessionmaker bound to the given engine."""
-    return sessionmaker(autocommit=False, autoflush=False, bind=engine)
+    """
+    Create a sessionmaker bound to a specified engine.
+    """
+
+    return sessionmaker(
+        autocommit=False,
+        autoflush=False,
+        bind=engine
+    )
