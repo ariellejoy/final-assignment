@@ -14,7 +14,7 @@ from playwright.sync_api import sync_playwright, Browser, Page
 
 from app.database import Base, get_engine, get_sessionmaker
 from app.models.user import User
-from app.core.config import settings
+from app.core.config import get_settings
 from app.database_init import init_db, drop_db
 
 from fastapi.testclient import TestClient
