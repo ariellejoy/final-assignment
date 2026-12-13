@@ -86,7 +86,7 @@ class AbstractCalculation:
             'division': Division,
             'power': Power,
             'root': Root, 
-            'modulus', Modulus,
+            'modulus': Modulus,
             'integer_division', IntegerDivision,
             'percentage': Percentage, 
             'absolute_difference', AbsoluteDifference,
