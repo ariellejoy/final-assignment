@@ -1,13 +1,16 @@
+
 # app/operations.py
 
 """
 Module: operations.py
 
-This module contains basic arithmetic functions that perform addition, subtraction,
-multiplication, and division of two numbers. These functions are foundational for
-building more complex applications, such as calculators or financial tools.
+This module contains arithmetic functions that perform addition,
+subtraction, multiplication, division, power, root, modulus,
+integer division, percentage, and absolute difference.
 
-Supported functions: 
+All functions support two or more numeric inputs.
+
+Supported functions:
 - addition
 - subtraction
 - multiplication
@@ -16,80 +19,185 @@ Supported functions:
 - root
 - modulus
 - integer division
-- percentage 
+- percentage
 - absolute difference
 
 Usage:
-These functions can be imported and used in other modules or integrated into APIs
-to perform arithmetic operations based on user input.
+These functions can be imported and used in other modules or
+integrated into APIs to perform arithmetic operations.
 """
 
-from typing import Union  # Import Union for type hinting multiple possible types
+from typing import Union
 
-# Define a type alias for numbers that can be either int or float
+# Define a type alias for numbers
 Number = Union[int, float]
 
-def add(a: Number, b: Number) -> Number:
-    # Perform addition of a and b
-    result = a + b
+
+def _validate_inputs(*numbers: Number) -> None:
+    """Validate that at least two numeric inputs are provided."""
+
+    if len(numbers) < 2:
+        raise ValueError("At least two numbers are required.")
+
+    for number in numbers:
+        if isinstance(number, bool) or not isinstance(number, (int, float)):
+            raise ValueError("All inputs must be numbers.")
+
+
+def add(a: Number, b: Number, *numbers: Number) -> Number:
+    """Add two or more numbers."""
+
+    values = (a, b) + numbers
+    _validate_inputs(*values)
+
+    result = sum(values)
     return result
 
-def subtract(a: Number, b: Number) -> Number:
-    # Perform subtraction of b from a
-    result = a - b
+
+def subtract(a: Number, b: Number, *numbers: Number) -> Number:
+    """Subtract multiple numbers sequentially from the first number."""
+
+    values = (a, b) + numbers
+    _validate_inputs(*values)
+
+    result = a
+
+    for value in values[1:]:
+        result -= value
+
     return result
 
-def multiply(a: Number, b: Number) -> Number:
-    # Perform multiplication of a and b
-    result = a * b
+
+def multiply(a: Number, b: Number, *numbers: Number) -> Number:
+    """Multiply two or more numbers."""
+
+    values = (a, b) + numbers
+    _validate_inputs(*values)
+
+    result = 1
+
+    for value in values:
+        result *= value
+
     return result
 
-def divide(a: Number, b: Number) -> float:
-    # Check if the divisor is zero to prevent division by zero
-    if b == 0:
-        # Raise a ValueError with a descriptive message
-        raise ValueError("Cannot divide by zero!")
-    # Perform division of a by b and return the result as a float
-    result = a / b
+
+def divide(a: Number, b: Number, *numbers: Number) -> float:
+    """Divide multiple numbers sequentially."""
+
+    values = (a, b) + numbers
+    _validate_inputs(*values)
+
+    result = a
+
+    for value in values[1:]:
+        if value == 0:
+            raise ValueError("Cannot divide by zero!")
+
+        result /= value
+
     return result
 
-def power(a: Number, b: Number) -> float: 
-    # Raise a to the power of b
-    result = a ** b
-    return result 
 
-def root (a: Number, b: Number) -> float: 
-    # Calculate the b-th root of a
-    if a < 0:
-        raise ValueError("Cannot calculate root of a negative number!")
-    if b == 0: 
-        raise ValueError("Zero root is undefined!")
-    result = a ** (1 / b)
-    return result 
+def power(a: Number, b: Number, *numbers: Number) -> Number:
+    """Raise numbers to successive powers from left to right."""
 
-def modulus(a: Number, b: Number) -> float: 
-    # Return the remainder of a divided by b
-    if b == 0: 
-        raise ValueError("Cannot divide by zero!")
-    result = a % b
+    values = (a, b) + numbers
+    _validate_inputs(*values)
+
+    result = a
+
+    for value in values[1:]:
+        result = result ** value
+
+        if isinstance(result, complex):
+            raise ValueError("Complex results are not supported.")
+
     return result
 
-def integer_division(a: Number, b: Number) -> float: 
-    # Perform floor division of a divided by b
-    if b == 0: 
-        raise ValueError("Cannot divide by zero!")
-    result = a // b 
-    return result 
 
-def percentage(a: Number, b: Number) -> float: 
-    # Calculate what percentage a is of b
-    if b == 0: 
-        raise ValueError("Whole value cannot be zero!")
-    result = (a / b) * 100
-    return result 
+def root(a: Number, b: Number, *numbers: Number) -> float:
+    """Calculate successive roots from left to right."""
 
-def absolute_difference(a: Number, b: Number) -> float: 
-    # Return the absolute difference between two numbers 
-    result = abs(a - b)
+    values = (a, b) + numbers
+    _validate_inputs(*values)
+
+    result = a
+
+    for value in values[1:]:
+        if result < 0:
+            raise ValueError(
+                "Cannot calculate root of a negative number!"
+            )
+
+        if value == 0:
+            raise ValueError("Zero root is undefined!")
+
+        result = result ** (1 / value)
+
     return result
+
+
+def modulus(a: Number, b: Number, *numbers: Number) -> Number:
+    """Calculate successive modulus operations."""
+
+    values = (a, b) + numbers
+    _validate_inputs(*values)
+
+    result = a
+
+    for value in values[1:]:
+        if value == 0:
+            raise ValueError("Cannot divide by zero!")
+
+        result %= value
+
+    return result
+
+
+def integer_division(a: Number, b: Number, *numbers: Number) -> Number:
+    """Perform successive floor division operations."""
+
+    values = (a, b) + numbers
+    _validate_inputs(*values)
+
+    result = a
+
+    for value in values[1:]:
+        if value == 0:
+            raise ValueError("Cannot divide by zero!")
+
+        result //= value
+
+    return result
+
+
+def percentage(a: Number, b: Number, *numbers: Number) -> float:
+    """Divide all inputs sequentially, then multiply by 100."""
+
+    values = (a, b) + numbers
+    _validate_inputs(*values)
+
+    result = a
+
+    for value in values[1:]:
+        if value == 0:
+            raise ValueError("Whole value cannot be zero!")
+
+        result /= value
+
+    return result * 100
+
+def absolute_difference(a: Number, b: Number, *numbers: Number) -> Number:
+    """Subtract all inputs sequentially, then return the absolute difference."""
+
+    values = (a, b) + numbers
+    _validate_inputs(*values)
+
+    result = a
+
+    for value in values[1:]:
+        result -= value
+
+    return abs(result)
 
