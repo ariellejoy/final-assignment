@@ -467,3 +467,107 @@ def test_login_remember_me_unchecked(page: Page, base_url, e2e_test_user):
 
     # Verify successful login.
     expect(page.locator("#successAlert")).to_be_visible()
+
+@pytest.mark.e2e
+def test_register_missing_required_fields(page: Page, base_url):
+
+    page.goto(f"{base_url}/register")
+
+    # Leave all registration fields empty.
+    page.get_by_role("button", name="Create Account").click()
+
+    # Verify required-field validation.
+    expect(page.locator("#username")).to_be_focused()
+
+@pytest.mark.e2e
+def test_register_username_too_long(page: Page, base_url):
+
+    page.goto(f"{base_url}/register")
+
+    page.get_by_label("Username").fill("a" * 51)
+    page.get_by_label("Email").fill(fake.unique.email())
+    page.get_by_label("First Name").fill(fake.first_name())
+    page.get_by_label("Last Name").fill(fake.last_name())
+    page.get_by_label("Password", exact=True).fill("SecurePass123!")
+    page.get_by_label("Confirm Password").fill("SecurePass123!")
+
+    page.get_by_role("button", name="Create Account").click()
+
+    expect(page.locator("#errorAlert")).to_be_visible()
+
+@pytest.mark.e2e
+def test_login_empty_credentials(page: Page, base_url):
+
+    page.goto(f"{base_url}/login")
+
+    page.get_by_role("button", name="Sign in").click()
+
+    # Verify required-field validation.
+    expect(page.locator("#username")).to_be_focused()
+
+@pytest.mark.e2e
+def test_login_empty_password(page: Page, base_url, e2e_test_user):
+
+    page.goto(f"{base_url}/login")
+
+    page.get_by_label("Username").fill(e2e_test_user.username)
+
+    # Leave password empty.
+    page.get_by_role("button", name="Sign in").click()
+
+    expect(page.locator("#password")).to_be_focused()
+
+@pytest.mark.e2e
+def test_successful_login_accesses_dashboard(
+    page: Page, base_url, e2e_test_user
+):
+
+    page.goto(f"{base_url}/login")
+
+    page.get_by_label("Username").fill(e2e_test_user.username)
+    page.get_by_label("Password").fill("TestPass123!")
+
+    page.get_by_role("button", name="Sign in").click()
+
+    page.wait_for_url("**/dashboard", timeout=5000)
+
+    # Verify access token exists.
+    token = page.evaluate(
+        "() => localStorage.getItem('access_token')"
+    )
+
+    assert token is not None
+
+    # Verify token grants access to a protected endpoint.
+    response = page.request.get(
+        f"{base_url}/calculations",
+        headers={
+            "Authorization": f"Bearer {token}"
+        }
+    )
+
+    assert response.status == 200
+
+@pytest.mark.e2e
+def test_remembered_username_populates_login(
+    page: Page, base_url, e2e_test_user
+):
+
+    page.goto(f"{base_url}/login")
+
+    # Simulate previously remembered login information.
+    page.evaluate(
+        """(username) => {
+            localStorage.setItem("remember_login", "true");
+            localStorage.setItem("remembered_username", username);
+        }""",
+        e2e_test_user.username
+    )
+
+    page.reload()
+
+    # Verify username is automatically populated.
+    expect(
+        page.get_by_label("Username")
+    ).to_have_value(e2e_test_user.username)
+
