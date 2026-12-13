@@ -102,6 +102,12 @@ Tailwind classes that control how the alert looks-
           <option value="subtraction">Subtraction</option>
           <option value="multiplication">Multiplication</option>
           <option value="division">Division</option>
+          <option value="power">Power</option>
+          <option value="root">Root</option>
+          <option value="modulus">Modulus</option>
+          <option value="integer_division">Integer Division</option>
+          <option value="percentage">Percentage</option>
+          <option value="absolute_difference">Absolute Difference</option>
         </select> <!-- distinction is important because the user sees a nicely formated label, but the app has a consistent value to work with-->
       </div>
       <!-- Inputs -->
@@ -301,6 +307,24 @@ document.addEventListener('DOMContentLoaded', function() { // JS initialization,
     successAlert.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
+
+// Format calculation operation names for display
+function formatOperationName(type) {
+  const operationNames = {
+    addition: 'Addition',
+    subtraction: 'Subtraction',
+    multiplication: 'Multiplication',
+    division: 'Division',
+    power: 'Power',
+    root: 'Root',
+    modulus: 'Modulus',
+    integer_division: 'Integer Division',
+    percentage: 'Percentage',
+    absolute_difference: 'Absolute Difference'
+  };
+  return operationNames[type] || type;
+}
+
   // Load the calculations from the API - IMPORTANT
   async function loadCalculations() { // defines an async function that retreives the user's saved calculations from the backend
     try {
@@ -363,7 +387,9 @@ document.addEventListener('DOMContentLoaded', function() { // JS initialization,
         // creates new table row and inserts HTML using template literals
         row.innerHTML = `
           <td class="px-6 py-4 text-gray-800 whitespace-nowrap">
-            <span class="font-medium capitalize">${calc.type}</span>
+            <span class="font-medium">
+              ${formatOperationName(calc.type)}
+            </span>
           </td>
           <td class="px-6 py-4 text-gray-800 whitespace-nowrap">
             ${calc.inputs.join(', ')}
@@ -505,25 +531,96 @@ document.addEventListener('DOMContentLoaded', function() { // JS initialization,
     const submitButton = form.querySelector('button[type="submit"]');
     const originalButtonContent = submitButton.innerHTML;
     
-    const inputsVal = document.getElementById('calcInputs').value; // retrieve input values
-    const inputs = inputsVal.split(',') // splits at the commas
-      .map(num => parseFloat(num.trim())) // removes extraspaces, converts text into decimals
-      .filter(num => !isNaN(num)); // removes invalid numbers
 
-    // validates inputs - requires at least 2 numbers
+    // Retrieve input values
+    const inputsVal = document.getElementById('calcInputs').value.trim();
+    // Split comma-separated values
+    const inputParts = inputsVal.split(',');
+    // Convert inputs to numbers
+    const inputs = inputParts.map(value => {
+      const trimmedValue = value.trim();
+
+      if (trimmedValue === '') {
+        return NaN;
+      }
+
+      return Number(trimmedValue);
+    });
+
+    const inputField = document.getElementById('calcInputs');
+
+    // Validate minimum number of inputs
     if (inputs.length < 2) {
-      showError('Please enter at least two valid numbers, separated by commas');
-      
-      // Highlight the input field with an error state
-      const inputField = document.getElementById('calcInputs');
+      showError('Please enter at least two numbers, separated by commas.');
       inputField.classList.add('border-red-500');
       inputField.focus();
-      
-      // Remove error highlight after 3 seconds or when user types
-      setTimeout(() => inputField.classList.remove('border-red-500'), 3000);
-      inputField.addEventListener('input', () => inputField.classList.remove('border-red-500'), { once: true });
-      
       return;
+    }
+
+    // Validate all numeric inputs
+    if (!inputs.every(Number.isFinite)) {
+      showError('All inputs must be valid finite numbers.');
+      inputField.classList.add('border-red-500');
+      inputField.focus();
+      return;
+    }
+
+    // Remove validation highlighting when inputs are corrected
+    inputField.classList.remove('border-red-500');
+
+    // Identify selected operation
+    const operation = document.getElementById('calcType').value;
+
+    // Prevent division by zero
+    if (
+      ['division', 'modulus', 'integer_division', 'percentage'].includes(operation) &&
+      inputs.slice(1).some(value => value === 0)
+    ) {
+      showError('Zero cannot be used as a divisor for this operation.');
+      inputField.focus();
+      return;
+    }
+
+    // Validate root calculations
+    if (operation === 'root') {
+      const degrees = inputs.slice(1);
+      let currentValue = inputs[0];
+
+      for (const degree of degrees) {
+
+        if (degree === 0) {
+          showError('Root degree cannot be zero.');
+          inputField.focus();
+          return;
+        }
+
+        if (
+          currentValue < 0 &&
+          (!Number.isInteger(degree) || degree % 2 === 0)
+        ) {
+          showError(
+            'Negative numbers require an odd integer root degree.'
+          );
+          inputField.focus();
+          return;
+        }
+
+        if (currentValue === 0 && degree < 0) {
+          showError('Cannot calculate a negative root of zero.');
+          inputField.focus();
+          return;
+        }
+
+        currentValue = currentValue < 0
+          ? -Math.pow(-currentValue, 1 / degree)
+          : Math.pow(currentValue, 1 / degree);
+
+        if (!Number.isFinite(currentValue)) {
+          showError('Root calculation produced an invalid result.');
+          inputField.focus();
+          return;
+        }
+      }
     }
 
     // prepares the calc data
