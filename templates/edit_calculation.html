@@ -302,44 +302,102 @@ document.addEventListener('DOMContentLoaded', async () => { // wait for page loa
   const calcInputsInput = document.getElementById('calcInputs');
   const editForm = document.getElementById('editCalculationForm');
   const previewResult = document.getElementById('previewResult');
-  
+
+
   // Function to calculate result for preview
-  // receives 2 params: type (operation) and inputs (number array)
   function calculatePreview(type, inputs) {
-    if (!inputs || inputs.length < 2) { // checks that 2 numbers have been entered
+    if (!inputs || inputs.length < 2) {
       return null;
     }
-    
+
     let result;
-    switch (type) { // uses switch statement to determine which operation to perform
-      case 'addition': // add numbers together
-        result = inputs.reduce((a, b) => a + b, 0); // reduce method processes the array and accumualtes the total
+
+    switch (type) {
+      case 'addition':
+        result = inputs.reduce((a, b) => a + b, 0);
         break;
-      case 'subtraction': // subtracts each subsequent number from the first
-        result = inputs.reduce((a, b, i) => i === 0 ? a : a - b, inputs[0]);
+
+      case 'subtraction':
+        result = inputs.slice(1).reduce((a, b) => a - b, inputs[0]);
         break;
-      case 'multiplication': // multiplies numbers together
+
+      case 'multiplication':
         result = inputs.reduce((a, b) => a * b, 1);
         break;
-      case 'division': // divides first number by each subsequent number
-        // Avoid division by zero (not permitted)
-        if (inputs.some((value, index) => index > 0 && value === 0)) { // checks if any divisor is 0
+
+      case 'division':
+        if (inputs.slice(1).some(value => value === 0)) {
           return 'Cannot divide by zero';
         }
-        result = inputs.reduce((a, b, i) => i === 0 ? a : a / b, inputs[0]);
+        result = inputs.slice(1).reduce((a, b) => a / b, inputs[0]);
         break;
+
+      case 'power':
+        result = inputs.slice(1).reduce((a, b) => a ** b, inputs[0]);
+        break;
+
+      case 'root':
+        result = inputs[0];
+
+        for (const degree of inputs.slice(1)) {
+          if (degree === 0) {
+            return 'Zero root degree is undefined';
+          }
+
+          if (result === 0 && degree < 0) {
+            return 'Cannot calculate a negative root of zero';
+          }
+
+          if (result < 0) {
+            if (!Number.isInteger(degree) || Math.abs(degree % 2) !== 1) {
+              return 'Cannot calculate this root using real numbers';
+            }
+
+            result = -Math.pow(-result, 1 / degree);
+          } else {
+            result = Math.pow(result, 1 / degree);
+          }
+        }
+        break;
+
+      case 'modulus':
+        if (inputs.slice(1).some(value => value === 0)) {
+          return 'Cannot divide by zero';
+        }
+        result = inputs.slice(1).reduce((a, b) => a % b, inputs[0]);
+        break;
+
+      case 'integer_division':
+        if (inputs.slice(1).some(value => value === 0)) {
+          return 'Cannot divide by zero';
+        }
+        result = inputs.slice(1).reduce((a, b) => Math.floor(a / b), inputs[0]);
+        break;
+
+      case 'percentage':
+        if (inputs.slice(1).some(value => value === 0)) {
+          return 'Whole value cannot be zero';
+        }
+        result = inputs.slice(1).reduce((a, b) => a / b, inputs[0]) * 100;
+        break;
+
+      case 'absolute_difference':
+        result = Math.abs(
+          inputs.slice(1).reduce((a, b) => a - b, inputs[0])
+        );
+        break;
+
       default:
         return 'Unknown operation';
     }
-    
-    // Format the result nicely
-    // very small nonzero numbers are displayed using scientific notation
-    // other results are rounded to 4 decimal places
-    return typeof result === 'number' ? 
-      (Math.abs(result) < 0.0001 && result !== 0) ? 
-        result.toExponential(4) : 
-        Math.round(result * 10000) / 10000 : 
-      result;
+
+    if (!Number.isFinite(result)) {
+      return 'Calculation produced an invalid result';
+    }
+
+    return Math.abs(result) < 0.0001 && result !== 0
+      ? result.toExponential(4)
+      : Math.round(result * 10000) / 10000;
   }
   
   // Function to update the preview
@@ -347,30 +405,70 @@ document.addEventListener('DOMContentLoaded', async () => { // wait for page loa
   function updatePreview() { // first retrieves operation type and inputs
     const type = calcTypeInput.value;
     const inputsString = calcInputsInput.value;
-    const inputs = inputsString // converts comma separated string into array of numbers
-      .split(',') // separates at the comma
-      .map(num => parseFloat(num.trim())) // removes unnecessary whitespaces and converts each value into a number
-      .filter(num => !isNaN(num)); // removes values that cannot be converted into valid inputs
-    
+    const inputParts = inputsString.split(',');
+    const inputs = inputParts.map(num =>
+      num.trim() === '' ? NaN : Number(num.trim())
+    );
+
+    const hasInvalidInputs = inputs.some(
+      num => !Number.isFinite(num)
+    );
+    if (hasInvalidInputs) {
+      previewResult.innerHTML = `
+        <p class="text-red-500 text-center">
+          Please enter only valid, finite numbers separated by commas.
+        </p>
+      `;
+      return;
+    }
+
     // Create appropriate operator symbol - for display
     let operator;
     switch (type) {
       case 'addition':
         operator = '+';
         break;
+
       case 'subtraction':
         operator = '-';
         break;
+
       case 'multiplication':
         operator = '×';
         break;
+
       case 'division':
         operator = '÷';
         break;
+
+      case 'power':
+        operator = '^';
+        break;
+
+      case 'root':
+        operator = '√';
+        break;
+
+      case 'modulus':
+        operator = '%';
+        break;
+
+      case 'integer_division':
+        operator = '//';
+        break;
+
+      case 'percentage':
+        operator = '%';
+        break;
+
+      case 'absolute_difference':
+        operator = '|−|';
+        break;
+
       default:
         operator = '?';
     }
-    
+
     // Update preview section
     if (inputs.length < 2) { // checks whether 2 valid numbers have been entered
       previewResult.innerHTML = `
@@ -472,10 +570,19 @@ document.addEventListener('DOMContentLoaded', async () => { // wait for page loa
     
     // Parse input string into an array of floats
     // converts the updated input values into an array
-    const newInputs = calcInputsInput.value
-      .split(',')
-      .map(num => parseFloat(num.trim()))
-      .filter(num => !isNaN(num));
+    const inputParts = calcInputsInput.value.split(',');
+
+    const newInputs = inputParts.map(num =>
+      num.trim() === '' ? NaN : Number(num.trim())
+    );
+
+    // Validate that all inputs are finite numbers
+    if (newInputs.some(num => !Number.isFinite(num))) {
+      showError('Please enter only valid, finite numbers separated by commas.');
+      calcInputsInput.focus();
+      return;
+    }
+
 
     // Validate inputs
     if (newInputs.length < 2) { // requires at least 2 valid numbers
