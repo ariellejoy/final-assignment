@@ -1,5 +1,5 @@
-
 # app/schemas/calculation.py
+
 
 """
 Module: calculation.py
@@ -92,6 +92,17 @@ class CalculationBase(BaseModel):
             raise ValueError("Input should be a valid list.")
 
         return v
+
+    @field_validator("inputs", mode="before")
+    @classmethod
+    def reject_boolean_inputs(cls, values):
+        """Reject Boolean values in numeric inputs."""
+
+        if isinstance(values, list):
+            if any(isinstance(value, bool) for value in values):
+                raise ValueError("Boolean values are not allowed.")
+
+        return values
 
     @field_validator("inputs")
     @classmethod
@@ -189,6 +200,17 @@ class CalculationUpdate(BaseModel):
             raise ValueError("Input should be a valid list.")
 
         return v
+
+    @field_validator("inputs", mode="before")
+    @classmethod
+    def reject_boolean_inputs(cls, values):
+        """Reject Boolean values in numeric inputs."""
+
+        if values is not None and isinstance(values, list):
+            if any(isinstance(value, bool) for value in values):
+                raise ValueError("Boolean values are not allowed.")
+
+        return values
 
     @field_validator("inputs")
     @classmethod
