@@ -97,3 +97,184 @@ def test_calculation_response_valid():
     assert calc_response.type == "subtraction"
     assert calc_response.inputs == [20, 5]
     assert calc_response.result == 15.5
+
+@pytest.mark.parametrize(
+    "calculation_type, inputs",
+    [
+        ("power", [2, 3]),
+        ("root", [256, 2]),
+        ("modulus", [20, 6]),
+        ("integer_division", [20, 6]),
+        ("percentage", [50, 200]),
+        ("absolute_difference", [20, 5]),
+    ]
+)
+def test_calculation_create_new_operation_types(
+    calculation_type, inputs
+):
+    """TC01: Validate all newly supported calculation types."""
+
+    data = {
+        "type": calculation_type,
+        "inputs": inputs,
+        "user_id": uuid4()
+    }
+
+    calc = CalculationCreate(**data)
+
+    assert calc.type == calculation_type
+    assert calc.inputs == inputs
+    assert calc.user_id is not None
+
+@pytest.mark.parametrize(
+    "calculation_type, expected",
+    [
+        ("POWER", "power"),
+        ("Root", "root"),
+        ("MODULUS", "modulus"),
+        ("Integer_Division", "integer_division"),
+        ("Percentage", "percentage"),
+        ("ABSOLUTE_DIFFERENCE", "absolute_difference"),
+    ]
+)
+def test_calculation_create_normalizes_operation_type(
+    calculation_type, expected
+):
+    """TC02: Ensure calculation types are normalized to lowercase."""
+
+    data = {
+        "type": calculation_type,
+        "inputs": [10, 2],
+        "user_id": uuid4()
+    }
+
+    calc = CalculationCreate(**data)
+
+    assert calc.type == expected
+
+@pytest.mark.parametrize(
+    "calculation_type",
+    [
+        "power",
+        "root",
+        "modulus",
+        "integer_division",
+        "percentage",
+        "absolute_difference",
+    ]
+)
+def test_calculation_create_rejects_insufficient_inputs(
+    calculation_type
+):
+    """TC03: Reject calculations containing fewer than two inputs."""
+
+    data = {
+        "type": calculation_type,
+        "inputs": [10],
+        "user_id": uuid4()
+    }
+
+    with pytest.raises(ValidationError):
+        CalculationCreate(**data)
+
+def test_calculation_create_rejects_empty_inputs():
+    """TC04: Reject calculations containing an empty input list."""
+
+    data = {
+        "type": "power",
+        "inputs": [],
+        "user_id": uuid4()
+    }
+
+    with pytest.raises(ValidationError):
+        CalculationCreate(**data)
+
+@pytest.mark.parametrize(
+    "inputs",
+    [
+        [True, 2],
+        [False, 5],
+        [10, True],
+        [True, False],
+    ]
+)
+def test_calculation_create_rejects_boolean_inputs(inputs):
+    """TC05: Reject Boolean values in calculation inputs."""
+
+    data = {
+        "type": "power",
+        "inputs": inputs,
+        "user_id": uuid4()
+    }
+
+    with pytest.raises(ValidationError):
+        CalculationCreate(**data)
+
+@pytest.mark.parametrize(
+    "invalid_input",
+    [
+        float("nan"),
+        float("inf"),
+        float("-inf"),
+    ]
+)
+def test_calculation_create_rejects_non_finite_inputs(
+    invalid_input
+):
+    """TC06: Reject NaN and infinite numeric inputs."""
+
+    data = {
+        "type": "power",
+        "inputs": [invalid_input, 2],
+        "user_id": uuid4()
+    }
+
+    with pytest.raises(ValidationError):
+        CalculationCreate(**data)
+
+@pytest.mark.parametrize(
+    "inputs",
+    [
+        [],
+        [10],
+        ["hello", "world"],
+        [True, 5],
+        [float("nan"), 2],
+        [float("inf"), 2],
+    ]
+)
+def test_calculation_update_rejects_invalid_inputs(inputs):
+    """TC07: Reject invalid inputs during calculation updates."""
+
+    with pytest.raises(ValidationError):
+        CalculationUpdate(inputs=inputs)
+
+@pytest.mark.parametrize(
+    "calculation_type",
+    [
+        "power",
+        "root",
+        "modulus",
+        "integer_division",
+        "percentage",
+        "absolute_difference",
+    ]
+)
+def test_calculation_read_new_operation_types(calculation_type):
+    """TC08: Validate response schemas for all new operations."""
+
+    data = {
+        "id": uuid4(),
+        "user_id": uuid4(),
+        "type": calculation_type,
+        "inputs": [10, 2],
+        "result": 5.0,
+        "created_at": datetime.utcnow(),
+        "updated_at": datetime.utcnow(),
+    }
+
+    calc_response = CalculationRead(**data)
+
+    assert calc_response.type == calculation_type
+    assert calc_response.inputs == [10, 2]
+    assert calc_response.result == 5.0
