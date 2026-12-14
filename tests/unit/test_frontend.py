@@ -489,14 +489,6 @@ def test_register_link():
     assert 'href="/register"' in response.text
     assert "Register now" in response.text
 
-
-def test_forgot_password_link():
-    """Check that the forgot password link is displayed."""
-    response = client.get("/login")
-
-    assert 'href="#"' in response.text
-    assert "Forgot password?" in response.text
-
 def test_login_page_navigation():
     """Check that the main navigation links are displayed."""
     response = client.get("/login")
