@@ -1,4 +1,3 @@
-
 # app/core/config.py
 
 from functools import lru_cache
@@ -16,11 +15,6 @@ class Settings(BaseSettings):
     # JWT
     JWT_SECRET_KEY: str
     JWT_REFRESH_SECRET_KEY: str
-
-    model_config = SettingsConfigDict(
-        env_file=".env",
-        env_file_encoding="utf-8"
-    )
 
     ALGORITHM: str = "HS256"
 
