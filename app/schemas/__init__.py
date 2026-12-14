@@ -20,8 +20,6 @@ __all__ = [
     'UserCreate',
     'UserResponse',
     'UserLogin',
-    'UserUpdate',
-    'PasswordUpdate',
     'Token',
     'TokenData',
     'TokenResponse',

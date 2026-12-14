@@ -91,7 +91,7 @@ In order to run tests, a user will need to ensure that they are running the proj
 
 Before running pytest, make sure that playwright is installed on your machine using the following command:
 ```
-plawright install --with-deps chromium
+playwright install --with-deps chromium
 ```
 
 To run the e2e, integration, and unit tests, enter the following in the terminal: 
