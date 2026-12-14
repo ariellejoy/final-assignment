@@ -56,12 +56,13 @@ from app.schemas.calculation import (
     CalculationUpdate
 )
 
-from app.schemas.token import TokenResponse
+from app.schemas.token import TokenResponse, TokenType
 from app.schemas.user import UserCreate, UserResponse, UserLogin
 
 from app.database import Base, get_db, engine
 
-from app.auth.redis import close_redis
+from app.auth.redis import close_redis, add_to_blacklist
+from app.auth.jwt import oauth2_scheme, decode_token
 
 
 # ------------------------------------------------------------------------------
@@ -324,6 +325,17 @@ def login_form(
         "token_type": "bearer"
     }
 
+@app.post("/auth/logout", status_code=status.HTTP_204_NO_CONTENT, tags=["auth"])
+async def logout(
+    token: str = Depends(oauth2_scheme), 
+    current_user: User = Depends(get_current_active_user)
+):
+    """
+    Revoke the user's access token by adding its jti to the Redis blacklist until it would have expired.
+    decode_token() rejects these tokens
+    """
+    payload = await decode_token(token, TokenType.ACCESS)
+    await add_to_blacklist(payload["jti"], payload["exp"])
 
 # ------------------------------------------------------------------------------
 # Calculation Endpoints
