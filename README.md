@@ -1,4 +1,26 @@
-This code for the Module 14 - Assignment builds on the code used for the last module. Changes and additions have been made to meet the requirements for this current assignment.
+*This code is for the Final Project assignment* 
+### Link to GitHub repo:
+https://github.com/ariellejoy/final-assignment.git
+### Link to Docker Hub: 
+https://hub.docker.com/repository/docker/ariellejoy/final-assignment/general
+
+# What the code entails
+*NEW FEATUERES*
+The original code we've been working with used 4 main operations as the base of the calculature: addition, subtraction, multiplication, and division. As part of the requirements for the final project, I have introduced *six* new operations that a user can choose from the dropdown. 
+1. Power
+2. Root
+3. Modulus
+4. Integer Division
+5. Percentage
+and 
+6. Absolute Difference
+
+I was inspired by the midterm project, that utilized these same 10 operations as part of the REPL workflow. However, these operations have been adapted to mimic the existing capabilities of the original 4; they accept multiple inputs and are accurately shown within the previews of the view/edit calculations screens.
+
+*NOTE ABOUT ALEMBIC MIGRATIONS* 
+For the changes implemented, running migrations was not needed. This is because `type` column is a string.
+
+I have also adapated the styling of the user interface to utilize a green color palette and added some SVGs on different screens for a fun flair. The font was also updated.
 
 # How to run the application
 In order to run the application, you will have to ensure that you have the proper virtual environment running. See the below instructions to do so: 
@@ -33,7 +55,20 @@ pip install -r requirements.txt
 pip install --upgrade pip 
 ```
 
-Once your virtual environment is running, you must ensure that your docker containers are running. Enter the following in the terminal to startup the containers: 
+Additionally, the app requires 2 JWT signing keys. These have been set as part of the `test.yml` file for GitHub Actions to run and in `docker-compose.yml`, but these need to be set up in a .env file in the project root in order to run the app and tests directly on your machine. In your new .env file, make sure to include the following: 
+```
+JWT_SECRET_KEY=insert-your-key-here
+JWT_REFERESH_SECRET_KEY=insert-a-different-key-here
+DATABASE_URL=postgresql://postgres:postgresql@localhost:5432/fastapi_db
+REDIS_URL=redis://localhost:6379/0
+```
+Replace `insert-your-key-here` and `insert-a-different-key-here ` with keys that can be generated using: 
+```
+python -c "import secrets; print(secrets.token_hex(32))
+```
+*Note: the vaues that are in the workflow and compose file are for testing only and should not be used for the app itself for security purposes*
+
+Once your virtual environment is running and set up accordingly, you must ensure that your docker containers are running. Enter the following in the terminal to startup the containers: 
 ```
 docker compose up --build
 ```
@@ -63,25 +98,9 @@ This command will run your test files, which will return a complete output with 
 A user can also check test coverage through the pytest output! A table will be displayed that shows the overall coverage and what lines do not have any tests covering them. You can better view the code by opening the **index.html** file from the htmlcov folder in the browser.
 
 ## Added tests
-The testing suite has been updated to include new unit tests to check the added frontend, as well as new e2e tests to check the /register and /login routes.
+For ample test coverage, I updated any existing test cases as needed to ensure that they were not impacted by any code changes I made as part of my efforts to implement the 6 additional operations. I also took care to add test cases specific to these operations to ensure that they were properly integrated and functioned as expected; these test cases also include edge cases.
 
-These tests can be run using the steps outlined above.
-
-If necessary, these specific test files can be run individually to the entire test suite using the following commands: 
-```
-pytest tests/e2e/test_registration_login.py
-```
-AND
-```
-pytest tests/unit/test_frontend.py
-```
-
-These tests should all pass as expected. To see additional details append the command with '-v' to see more details. Example: 
-```
-pytest tests/unit/test_frontend.py
-```
-
-# How to do manual checks in OpenAI
+## How to do manual checks in OpenAPI
 Once the docker container is up and running, a user can navigate to the following URL to view their application: 
 ` 
 http://localhost:8000
@@ -92,13 +111,9 @@ Update the URL to the following to view the Swagger UI and view the endpoints th
 `
 http://localhost:8000/docs
 ` 
-
-A user would see a different UI with the documentation that has been set up in the main.py file. It should look something like the below screenshot: 
-![alt text](image.png)
-This can be used to: 
+A user would see a different UI with the documentation that has been set up in the main.py file.This can be used to: 
 1. Review the available endpoints, required parameters, request headers, + authentication requirements
 2. Executre API requests directly through the interface to determine that your APIs are accepting the expected information. Note: If the information/data does not meet requirements, the expected status code will get returned 
 3. Validate the responses using the status codes, response payloads, and error messages - these can be compared the the expected results that are displayed and/or knowledge of the codebase
 
-## Link to Docker Hub: 
-https://hub.docker.com/repository/docker/ariellejoy/module14-assignment/general
+# FINAL REFLECTION 
