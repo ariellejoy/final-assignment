@@ -15,12 +15,12 @@ The original code we've been working with used 4 main operations as the base of 
 and 
 6. Absolute Difference
 
-I was inspired by the midterm project, that utilized these same 10 operations as part of the REPL workflow. However, these operations have been adapted to mimic the existing capabilities of the original 4; they accept multiple inputs and are accurately shown within the previews of the view/edit calculations screens.
-
 *NOTE ABOUT ALEMBIC MIGRATIONS* 
 For the changes implemented, running migrations was not needed. This is because `type` column is a string.
 
 I have also adapated the styling of the user interface to utilize a green color palette and added some SVGs on different screens for a fun flair. The font was also updated.
+
+I also implemented a new route to revoke tokens upon user logout. This doesn't have any real visuals in the UI, but should occur on the backend and tests have been implemented to ensure that the logic is sound.
 
 # How to run the application
 In order to run the application, you will have to ensure that you have the proper virtual environment running. See the below instructions to do so: 
@@ -117,3 +117,17 @@ A user would see a different UI with the documentation that has been set up in t
 3. Validate the responses using the status codes, response payloads, and error messages - these can be compared the the expected results that are displayed and/or knowledge of the codebase
 
 # FINAL REFLECTION 
+## Key experiences:
+When I saw the requirements for the final, I was really excited to see that one of the new features options was adding a more complex operaiton to our calculator.I was immediately inspired by the midterm project, that utilized these same 10 operations as part of the REPL workflow. These additional operations were adapted to mimic the existing capabilities of the original 4 so that they accept multiple inputs and are accurately shown within the previews of the view/edit calculations screens. It was really interesting for me to use addition, subtraction, multiplication, and division as the basis of these integrations. Using them as a reference was incredibly helpful and allowed me to use previous module videos to double check that I was understanding what needed to be included and where I could implement any changes based on an operation's specific logic. AI was also super helpful, providing me context that I wasn't able to glean on my own when I ran into issues with syntax or how I was initially implementing the logic.
+
+I also had a lot of fun with updating the frontend. While it was definitely not my strongsuit, I really loved getting to play around with the colors and see where I could make changes to how things looked visually on the screen. The green was fun to utilize and it was just as exciting to use AI to help me create SVGs on some of the pages.
+
+As per the rest of the semester, testing continues to be a key part of my experiences when working with code. In this case, it was interesting to see where I could take existing test cases and reimagine them to fit the logic used for the additional operations. It was also important that I make sure any existing test cases *still* passed as expected, otherwise making the necessary changes to get those results. I was also able to go back through my repo to ensure that I was removing redundant and unused code to give myself the cleanest repo possible. 
+
+## Key challenges:
+A challenge tha I was surprised to run into as I completed this assignment was issues with my environment set up. The first time I tried to get my docker containers and virtual environment up and running, I was immediately met with an error message related to my JWT token secrets. I had some issues with determine what exactly was missing, so AI was able to help me determine that these secrets were not being set correctly. This had direct impacts on how my tests and the application itself ran so I had to make sure I made the following changes: 
+1. Set JWT_SECRET_KEY and JWT_REFRESH_SECRET_KEY in my .env
+2. Ensure that the same keys were also set up correctly in my `test.yml` file so that GitHub Actions could run the workflows as expected
+Once these changes were made, I was able to move forward. 
+
+Another challenge that I ran into was ensuring that my test suite was not impacted by the changes that I was making. As I worked on implementing the additional operations, I was also making tweaks throughout the code to ensure it was as simple as possible,. However, this meant that one-off test cases would fail even when I didn't think they would be impacted. This was not a huge blocker for me, but it did require time to go back and ensure that the tests were aligned with the code and to make the determination on whether the old implementation was actually the better implementation. 
