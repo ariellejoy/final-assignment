@@ -40,6 +40,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 import uvicorn
@@ -188,7 +189,7 @@ def read_health(db: Session = Depends(get_db)):
     """
 
     try:
-        db.execute(__import__("sqlalchemy").text("SELECT 1"))
+        db.execute(text("SELECT 1"))
 
         return {
             "status": "ok",
