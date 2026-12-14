@@ -1,8 +1,7 @@
-
 import pytest
 from uuid import uuid4
 from playwright.sync_api import Page, expect
-
+import re
 
 # ============================================================
 # TEST HELPERS
@@ -656,3 +655,209 @@ def test_create_power_calculation_through_ui(
         .get_by_text("8", exact=True)
         .count() > 0
     )
+
+### ============================================================
+### BROWSER-DRIVEN UI TESTS - ADDITIONAL CALCULATION TYPES
+### ============================================================
+
+def submit_dashboard_calculation(page, base_url, operation, inputs_text):
+    """Fill in and submit the New Calculation form on the dashboard."""
+    page.goto(f"{base_url}/dashboard")
+    page.locator("#calcType").select_option(operation)
+    page.locator("#calcInputs").fill(inputs_text)
+    page.locator("#calculationForm button[type='submit']").click()
+
+def saved_calculations(page, base_url):
+    """Return the logged-in user's saved calculations from the API."""
+    response = page.request.get(
+        f"{base_url}/calculations",
+        headers=calculation_headers(page),
+    )
+    assert response.status == 200
+    return response.json()
+
+### ------------------------------------------------------------
+### POSITIVE SCENARIOS (UI)
+### ------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    "operation, inputs_text, expected_result, table_label",
+    [
+        ("modulus", "20, 6", "2", "Modulus"),
+        ("integer_division", "17, 5", "3", "Integer Division"),
+        ("percentage", "50, 200", "25", "Percentage"),
+        ("absolute_difference", "5, 12", "7", "Absolute Difference"),
+        ("root", "27, 3", "3", "Root"),
+    ],
+    ids=["modulus", "integer_division", "percentage",
+        "absolute_difference", "root"],
+)
+
+def test_ui_create_new_operation_types(
+    authenticated_page, base_url,
+    operation, inputs_text, expected_result, table_label,
+):
+    page = authenticated_page
+    submit_dashboard_calculation(page, base_url, operation, inputs_text)
+
+    # Success banner shows the computed result
+    expect(page.locator("#successMessage")).to_contain_text(
+        f"Calculation complete: {expected_result}"
+    )
+
+    # The new calculation appears in the history table with its label
+    expect(
+        page.locator("#calculationsTable").get_by_text(table_label, exact=True)
+    ).to_be_visible()
+
+    # The form is cleared after a successful submission
+    expect(page.locator("#calcInputs")).to_have_value("")
+
+    # And it was actually saved to the database
+    saved = saved_calculations(page, base_url)
+    assert len(saved) == 1
+    assert saved[0]["type"] == operation
+
+def test_ui_edit_modulus_calculation(authenticated_page, base_url):
+    page = authenticated_page
+
+    # Create a modulus calculation to edit (20 % 6 = 2)
+    created = page.request.post(
+        f"{base_url}/calculations",
+        data={"type": "modulus", "inputs": [20, 6]},
+        headers=calculation_headers(page),
+    ).json()
+    page.goto(f"{base_url}/dashboard/edit/{created['id']}")
+
+    # Wait for the form to load with the existing values
+    expect(page.locator("#calcInputs")).to_have_value("20, 6")
+    page.locator("#calcInputs").fill("20, 7")
+    page.locator("#editCalculationForm button[type='submit']").click()
+
+    # The page redirects to the view page after saving
+    page.wait_for_url(
+        f"**/dashboard/view/{created['id']}",
+        wait_until="domcontentloaded"
+    )
+
+    # The stored result is now 20 % 7 = 6
+    updated = page.request.get(
+        f"{base_url}/calculations/{created['id']}",
+        headers=calculation_headers(page),
+    ).json()
+
+    assert updated["inputs"] == [20, 7]
+    assert updated["result"] == pytest.approx(6)
+
+def test_ui_delete_new_operation_from_dashboard(authenticated_page, base_url):
+    page = authenticated_page
+    page.request.post(
+        f"{base_url}/calculations",
+        data={"type": "power", "inputs": [2, 5]},
+        headers=calculation_headers(page),
+    )
+    page.goto(f"{base_url}/dashboard")
+    expect(
+        page.locator("#calculationsTable").get_by_text("Power", exact=True)
+    ).to_be_visible()
+
+    # The app asks "Are you sure?" with confirm(); accept it
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.locator(".delete-calc").first.click()
+    expect(
+        page.locator("#calculationsTable").get_by_text("Power", exact=True)
+    ).to_have_count(0)
+    assert saved_calculations(page, base_url) == []
+
+### ------------------------------------------------------------
+### NEGATIVE SCENARIOS (UI)
+### ------------------------------------------------------------
+
+def test_ui_modulus_by_zero_shows_error(authenticated_page, base_url):
+    page = authenticated_page
+    submit_dashboard_calculation(page, base_url, "modulus", "10, 0")
+    expect(page.locator("#errorMessage")).to_contain_text(
+        "Zero cannot be used as a divisor"  
+    )
+
+    # Nothing was sent to the server, so nothing was saved
+    assert saved_calculations(page, base_url) == []
+
+def test_ui_even_root_of_negative_shows_error(authenticated_page, base_url):
+    page = authenticated_page
+    submit_dashboard_calculation(page, base_url, "root", "-16, 2")
+    expect(page.locator("#errorMessage")).to_contain_text(
+        "Negative numbers require an odd integer root degree"
+    )
+    assert saved_calculations(page, base_url) == []
+
+@pytest.mark.parametrize(
+    "inputs_text, expected_error",
+    [
+        ("5", "Please enter at least two numbers"),
+        ("abc, 5", "All inputs must be valid finite numbers"),
+    ],
+    ids=["single_input", "non_numeric_input"],
+)
+
+def test_ui_invalid_inputs_show_error(
+    authenticated_page, base_url, inputs_text, expected_error
+):
+    page = authenticated_page
+    submit_dashboard_calculation(page, base_url, "power", inputs_text)
+    expect(page.locator("#errorMessage")).to_contain_text(expected_error)
+    expect(page.locator("#calcInputs")).to_have_class(re.compile("border-red-500"))
+    assert saved_calculations(page, base_url) == []
+
+def test_ui_power_overflow_shows_server_error(authenticated_page, base_url):
+    page = authenticated_page
+    submit_dashboard_calculation(page, base_url, "power", "10, 400")
+    expect(page.locator("#errorMessage")).not_to_be_empty()
+    expect(page.locator("#successMessage")).to_be_empty()
+    assert saved_calculations(page, base_url) == []
+
+def test_ui_edit_to_zero_divisor_shows_error(authenticated_page, base_url):
+    page = authenticated_page
+    created = page.request.post(
+        f"{base_url}/calculations",
+        data={"type": "modulus", "inputs": [20, 6]},
+        headers=calculation_headers(page),
+    ).json()
+    page.goto(f"{base_url}/dashboard/edit/{created['id']}")
+    expect(page.locator("#calcInputs")).to_have_value("20, 6")
+    page.locator("#calcInputs").fill("20, 0")
+    page.locator("#editCalculationForm button[type='submit']").click()
+    expect(page.locator("#errorMessage")).to_contain_text(
+        "Dividing by zero is not allowed"
+    )
+
+    # The saved calculation is unchanged
+    unchanged = page.request.get(
+        f"{base_url}/calculations/{created['id']}",
+        headers=calculation_headers(page),
+    ).json()
+    assert unchanged["inputs"] == [20, 6]
+
+### ------------------------------------------------------------
+### LOGOUT (UI)
+### ------------------------------------------------------------
+
+def test_ui_logout_revokes_token(authenticated_page, base_url):
+    page = authenticated_page
+    page.goto(f"{base_url}/dashboard")
+    old_headers = calculation_headers(page)
+
+    # Accept the "Are you sure you want to logout?" dialog
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.locator("#layoutLogoutBtn").click()
+    page.wait_for_url(
+        "**/login",
+        wait_until="domcontentloaded"
+    )
+
+    # The token is gone from the browser...
+    assert page.evaluate("() => localStorage.getItem('access_token')") is None
+
+    # ...and the server no longer accepts it
+    response = page.request.get(f"{base_url}/calculations", headers=old_headers)
+    assert response.status == 401
