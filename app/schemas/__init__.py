@@ -4,8 +4,6 @@ from .user import (
     UserCreate,
     UserResponse,
     UserLogin,
-    UserUpdate,
-    PasswordUpdate
 )
 
 from .token import Token, TokenData, TokenResponse
