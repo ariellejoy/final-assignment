@@ -293,7 +293,7 @@
         logoutBtn.classList.remove('hidden');
 
         // Attach logout handler
-        logoutBtn.addEventListener('click', function() {
+        logoutBtn.addEventListener('click', async function() {
 
           if (confirm('Are you sure you want to logout?')) {
 
@@ -325,7 +325,18 @@
             `;
 
             logoutBtn.disabled = true;
-
+            
+            // ask server to revoke token so it can't be reused
+            // if the request fails, still log the user out locally
+            try {
+              await fetch('/auth/logout', {
+                method: 'POST',
+                headers: {'Authorization': `Bearer ${token}`}
+              });
+              } catch (error) {
+                  console.warn('Server logout failed:', error);
+            }
+            
             // Clear local storage
             localStorage.clear();
 
